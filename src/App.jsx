@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback, Fragment } from "react";
 import { Soundfont, DrumMachine } from "smplr";
-import { BRIGHTNESS_CONFIG, brightnessScore, normalizedBrightness, targetBrightness, findClosestScale, countBits, randomAtBrightness, diatonicNeighborhood } from './brightness';
+import { BRIGHTNESS_CONFIG, brightnessScore, normalizedBrightness, targetBrightness, findClosestScale, countBits, randomAtBrightness, diatonicNeighborhood, TRADITIONS, TRADITION_KEYS, homeNorm, homeRemap, suggestTradition } from './brightness';
 import { isSuspended, isSusQuery, susChord, susCoverage, SUS_INTERVAL, nextSusStop } from "./suspended.js";
 import { NOISE_TYPES, noiseBuffer } from "./noise.js";
 import { defaultLine, drawnVals, paintLine, smoothLine, encodeLine, decodeLine } from "./drawn.js";
@@ -1470,6 +1470,10 @@ const feltShift = (a, b, root, drone) => {
 // slider. It leans everything Auto and the journeys do: tempo, note length, energy
 // (how busy drums and orchestra play), reverb, the sounds and the scales' tension.
 let MOOD = 0;
+// Home tradition (brightness.js TRADITIONS): HOME_N is its home scale's normalized
+// brightness, where neutral targets land (Western = Dorian = 0.5: nothing moves)
+let HOME = "western", HOME_N = 0.5;
+const toHome = (t) => homeRemap(t, HOME_N);
 const moodTempo = (b) => b * (1 + 0.18 * MOOD);
 
 // Resolution (steps per octave) every played pitch is rounded to; set from the
@@ -3740,6 +3744,14 @@ export default function Chloe() {
     return DRAW_POOLS.some(([k]) => k === v) ? v : "all";
   });
   const drawPoolRef = useRef(drawPool);
+  // Home tradition: the listener chooses; a place given for Wind may suggest one, once
+  const [homeTrad, setHomeTrad] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get("home") ?? localStorage.getItem("chloe-home");
+    return TRADITIONS[v] ? v : "western";
+  });
+  useEffect(() => { HOME = homeTrad; HOME_N = homeNorm(homeTrad); try { localStorage.setItem("chloe-home", homeTrad); } catch {} }, [homeTrad]);
+  const [homeHinted, setHomeHinted] = useState(() => { try { return !!localStorage.getItem("chloe-home-hinted"); } catch { return true; } });
+  const dismissHomeHint = () => { setHomeHinted(true); try { localStorage.setItem("chloe-home-hinted", "1"); } catch {} };
   useEffect(() => { drawPoolRef.current = drawPool; localStorage.setItem("chloe-draw-pool", drawPool); }, [drawPool]);
   const [drawTouched, setDrawTouched] = useState(() => !!decodeLine(new URLSearchParams(window.location.search).get("jl")));
   const [linkCopied, setLinkCopied] = useState("");   // Listen page: "", "copied" or "couldn't copy"
@@ -4383,7 +4395,7 @@ export default function Chloe() {
       }
       musicMute(ctxRef.current, !!(j.live && wind.chimes && wind.chimeOnly));
       rainBed(ctxRef.current, !!(j.live && tempestLive() && tempest.rain && tempest.precip));
-      setLeadTarget(J.vals.b);
+      setLeadTarget(j.survey ? J.vals.b : toHome(J.vals.b));   // the middle lands on the home tradition's home
       // The peak (Storm's storm, Rise's summit): the tam-tam, once
       if (J.peakAt === undefined) J.peakAt = journeyPeak(j);
       if (J.peakAt !== null && !J.peakStruck && f >= J.peakAt) { J.peakStruck = true; strikeTam(0.32); }
@@ -4477,7 +4489,7 @@ export default function Chloe() {
   const endJourney = (J, j) => {
     const timers = endTimersRef.current;
     J.ending = true;
-    const home = J.release ?? j.home;
+    const home = J.release ?? (j.home === up12(1709) && !j.survey ? TRADITIONS[HOME].home : j.home);
     const fam = FAMILIES.find(fm => !fm.outside && fm.modes.includes(home));
     if (fam) pick(fam, fam.modes.indexOf(home), home);
     setLeadTarget(normalizedBrightness(home));
@@ -7789,12 +7801,12 @@ export default function Chloe() {
         const effectiveConfig = monasticModeRef.current
           ? { ...BRIGHTNESS_CONFIG, smoothingWindow: 30, transitionThreshold: 0.15 }
           : BRIGHTNESS_CONFIG;
-        const rawTarget = targetBrightness(
+        const rawTarget = toHome(targetBrightness(
           { derived:              { dominant_active_band: brainState.dominant_active },
             bands:                { alpha_pct: brainState.alpha_pct, theta_pct: brainState.theta_pct, beta_pct: brainState.beta_pct },
             hemispheric_balance:  brainState.hemispheric_balance },
           effectiveConfig
-        );
+        ));
         const hist = brightnessHistoryRef.current;
         hist.push(rawTarget);
         if (hist.length > effectiveConfig.smoothingWindow) hist.shift();
@@ -8102,7 +8114,8 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
       // The storm passing: its last peak within 3 minutes and quieter now = lighter scales
       const afterStorm = thunder && Date.now() - stormRef.current.peakAt < 180000 && stormRef.current.I < 0.4;
       const bend = b => { if (b === null) return b; if (likeB) b += likeB.k * 0.6 * (likeB.v - b); return neon ? b + 0.35 * (0.7 - b) : b; };
-      const jv = journeyRef.current?.vals, jb = jv ? bend(jv.b) : null;
+      // The journey's middle lands on the home tradition's home (Map measures: left as is)
+      const jv = journeyRef.current?.vals, jb = jv ? bend(JOURNEYS[journeyRef.current?.id]?.survey ? jv.b : toHome(jv.b)) : null;
       // Suspended pool: travel through every suspended scale before any repeats.
       // This comes before the worlds, likes, journey and EEG, which pick scales of
       // their own. A journey still leans the order toward its brightness.
@@ -8193,7 +8206,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
 
       // Brightness-aware selection — priority: slider / lock / arc override > EEG > random
       const override = overrideTargetRef.current;
-      const brainTarget = eegBrainTarget(eegDataRef.current, BRIGHTNESS_CONFIG);
+      const brainTarget = toHome(eegBrainTarget(eegDataRef.current, BRIGHTNESS_CONFIG));
       if (brainTarget !== null) setEegTarget(brainTarget);
       const brightTarget = bend(override !== null ? override : brainTarget ?? (likeB && Math.random() < likeB.k ? likeB.v : neon ? 0.7 : null));
       if (!entry && brightTarget !== null) {
@@ -8224,6 +8237,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
 
       // (picking the scale already playing would restart the arpeggio)
       if (!(waitRun || india) || cur?.pattern !== entry.pat) pick(entry.fam, entry.modeIdx, entry.fam.modes[entry.modeIdx]);
+      window.__chloePick = { home: HOME, target: jb ?? brightTarget, b: isOutsideId(entry.fam.id) ? null : normalizedBrightness(entry.pat), name: KNOWN[entry.pat] || entry.fam.id };   // console / tests
       const _al = autoLocksRef.current;
       if (waitRun && _al.chordVoice) setChordVoice(chordVoice);
       const J0 = journeyRef.current;
@@ -8653,6 +8667,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
     if (wanderSpeed !== 1) p.set("bfs", wanderSpeed);
     if (wanderRange !== 1) p.set("bfw", wanderRange);
     if (mood !== 0) p.set("mood", mood);
+    if (homeTrad !== "western") p.set("home", homeTrad);
     if (moodWander) p.set("mw", "1");
     if (moodWSpeed !== 1) p.set("mws", moodWSpeed);
     if (moodWRange !== 1) p.set("mwr", moodWRange);
@@ -8684,7 +8699,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
     if (sidebarW !== 520) p.set("sw", sidebarW);
     const qs = p.toString();
     return window.location.origin + window.location.pathname + (qs ? "?" + qs : "");
-  }, [showOutside, symWander, worldShare, worldWanderOn, worldWSpeed, worldWRange, resolution, noteRange, noteRangeOn, feltAmt, feltRandom, wanderSpeed, wanderRange, mood, moodWander, moodWSpeed, moodWRange, drawLine, susPool, rootIdx, timbre, instrument, noteVol, reverbAmt, delayAmt, sustainMult, bpm, filter, sel, aRefRaw, droneOct, droneOn, droneWave, melMode, grouping, blend, tempoGlide, soundBlend, tuning, autoTempo, symphonic, beatStyle, beatWander, world, worldWander, weatherBrain, journey, journeyMins, sleepMins, smooth, autoLocks, sidebarW]);
+  }, [showOutside, symWander, worldShare, worldWanderOn, worldWSpeed, worldWRange, resolution, noteRange, noteRangeOn, feltAmt, feltRandom, wanderSpeed, wanderRange, mood, homeTrad, moodWander, moodWSpeed, moodWRange, drawLine, susPool, rootIdx, timbre, instrument, noteVol, reverbAmt, delayAmt, sustainMult, bpm, filter, sel, aRefRaw, droneOct, droneOn, droneWave, melMode, grouping, blend, tempoGlide, soundBlend, tuning, autoTempo, symphonic, beatStyle, beatWander, world, worldWander, weatherBrain, journey, journeyMins, sleepMins, smooth, autoLocks, sidebarW]);
 
   // Record button: start tapping the master output; stop → download the WAV
   const toggleRec = useCallback(async () => {
@@ -9087,6 +9102,19 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
             {weatherBrain !== "off" && <span style={{ color: eegData?.connected ? "#5fd08a" : K.t2, fontSize: 10 }}>{eegData?.connected ? "headband on" : <>no headband: following the music (Muse via <a href={BERM_URL} target="_blank" rel="noopener" style={{ color: K.a }}>BERM Bridge</a>)</>}</span>}
           </div>
         )}
+
+        {/* Home tradition hint: a place given for Wind may suggest one, once; the listener decides */}
+        {!homeHinted && homeTrad === "western" && suggestTradition(wind.lat, wind.lon) && (() => {
+          const k = suggestTradition(wind.lat, wind.lon);
+          return (
+            <div style={{ width: "100%", maxWidth: 720, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 14, color: K.t2, fontSize: 11 }}>
+              <span>Chloe can feel at home in {TRADITIONS[k].label} music, with {TRADITIONS[k].homeName} as home instead of Dorian. Want that?</span>
+              <button onClick={() => { setHomeTrad(k); dismissHomeHint(); track(`home/hint-yes/${k}`); }} style={chip(false)}>{TRADITIONS[k].label} home</button>
+              <button onClick={() => { dismissHomeHint(); track("home/hint-no"); }} style={chip(false)}>keep western</button>
+              <span style={{ fontSize: 10 }}>(from the place you gave for Wind; change it any time in the Studio, HOME)</span>
+            </div>
+          );
+        })()}
 
         {/* Length + extras */}
         <div style={{ width: "100%", maxWidth: 720, display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 18 }}>
@@ -9566,8 +9594,8 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                 <div style={{ position: "relative", flex: 1, height: 18, minWidth: 80 }}>
                   {/* Track */}
                   <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 2, background: K.bg3, borderRadius: 1, transform: "translateY(-50%)" }} />
-                  {/* Neutral tick at 0.5 */}
-                  <div style={{ position: "absolute", top: "50%", left: "50%", width: 1, height: 8, background: K.t2 + "55", transform: "translate(-50%, -50%)" }} />
+                  {/* Neutral tick: home (the home tradition's home scale; Western = Dorian = 0.5) */}
+                  <div title={`home: ${TRADITIONS[homeTrad].homeName} (${homeTrad})`} style={{ position: "absolute", top: "50%", left: `${homeNorm(homeTrad) * 100}%`, width: 1, height: 8, background: K.t2 + "55", transform: "translate(-50%, -50%)" }} />
                   {/* Current scale dot */}
                   {curNorm !== null && (
                     <div style={{ position: "absolute", top: "50%", left: `${curNorm * 100}%`, width: 8, height: 8,
@@ -10505,6 +10533,18 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                 <span style={{ color: K.a, fontSize: 10, minWidth: 36, textAlign: "right" }}>{Math.round(moodWRange * 100)}%</span>
               </div>
             )}
+            {/* Home tradition — where "home" sits on the brightness ladder */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+              <span title="The music that feels like home to you. What sounds comfortable is partly learned, so Chloe's home (the neutral middle: where calm brain waves, the middle of a drawn line, and wind or video at rest settle) moves to your tradition's home scale. Western: Dorian, the middle of the ladder (Ionian above it is the happy westerners are trained on, Lydian over the top). Indian: Bilawal, the reference scale of Hindustani music; Yaman above it is serene. Going up from home is still walking forward, down still stepping away. Your choice, saved in this browser and carried in links." style={{ color: K.lbl, fontSize: 9, letterSpacing: 2, cursor: "help" }}>HOME</span>
+              {TRADITION_KEYS.map(k => (
+                <button key={k} onClick={() => { setHomeTrad(k); dismissHomeHint(); track(`home/${k}`); }} style={{
+                  background: homeTrad === k ? K.a : K.bg3, color: homeTrad === k ? "#000" : K.txt,
+                  border: `1px solid ${homeTrad === k ? K.a : K.br}`, borderRadius: 3, padding: "3px 8px",
+                  fontSize: 9, cursor: "pointer", fontFamily: "inherit", fontWeight: homeTrad === k ? 600 : 400,
+                }}>{TRADITIONS[k].label}</button>
+              ))}
+              <span style={{ color: K.t2, fontSize: 10 }}>home: {TRADITIONS[homeTrad].homeName}</span>
+            </div>
             {/* World scales — how often Auto picks maqam / Turkish / real intonation */}
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
               <span title="How often Auto (and the journeys that pick by brightness) chooses a world scale: maqam · dastgah, Turkish makam or real intonation. Natural = as they fall in the full list (about 1 pick in 10, and cents scales rarely). Otherwise the slider sets the share of picks, from 0% (never) to 100% (always); world picks take the three groups in equal turns, so the cents scales come up as often as the others. Persia, Shur, Makam and a draw journey limited to one kind of scale keep their own scales." style={{ color: K.lbl, fontSize: 9, letterSpacing: 2, cursor: "help" }}>WORLD SCALES</span>
