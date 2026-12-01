@@ -1,6 +1,8 @@
 # Idea: home tradition (Chloe adapts "comfortable" to the listener's musical world)
 
-Parked 2026-12-01. Not started. Related: IDEA_RAGA.md, IDEA_MAQAM.md, the wind journey (already uses location).
+2026-12-01 · Ronnie · written with Claude Code (Claude Opus 5.5)
+
+Step 1 shipped 2026-12-01 (9c84783). Related: IDEA_RAGA.md, IDEA_MAQAM.md, the wind journey (already uses location).
 
 ## Where it came from (Ronnie's words)
 
@@ -42,7 +44,40 @@ So for Western listeners the ladder has three marks, and the default stays uncha
 (Claude's reading, to confirm: a home tradition may move where "happy" and "over the top" sit rather than the
 neutral middle. In India, Lydian brightness (Yaman) is serene and devotional, not over the top.)
 
-## Decided: each tradition has its own neutral (Ronnie, 2026-12-01, "b")
+## Dorian is a palindrome, so it is neutral (Ronnie, 2026-12-01)
+
+> I see Dorian as a palindrome.. it must be neutral. Can that be argued against?
+
+Dorian's steps, W H W W W H W, read the same backwards. Turned upside down (each note's distance above the
+tonic becomes its distance below), the diatonic modes swap in pairs: Ionian ↔ Phrygian, Lydian ↔ Locrian,
+Mixolydian ↔ Aeolian. Dorian turns into itself: it is the mirror line of the family.
+
+This is already in Chloe's brightness maths, exactly. **Every scale that is a palindrome normalizes to 0.5,
+whatever its note count.** Inversion maps each position p to 12 − p, so a palindrome's positions pair off to
+12 each, its raw brightness is 6(N − 1), and that is exactly halfway between the darkest (min) and brightest
+(max) possible N-note scale, since min + max = 12(N − 1). Checked: Dorian 0.500, whole tone 0.500; not
+palindromes: Ionian 0.567, Phrygian 0.433, diminished (half-whole) 0.429. So Chloe's 0.5 *is* the palindrome
+point: the true middle of the bright–dark axis.
+
+What can be said against it (Claude's view, as discussed): nothing against Dorian as the neutral of
+*brightness*. But brightness-neutral is not the same as *feeling* neutral, or as home:
+
+1. Ears are not symmetric. We hear upward from the tonic, and the overtones of every note hold a major third,
+   not a minor one, so the mirror in the patterns is not a mirror in the ear. Under a drone Dorian's minor
+   third leans minor for most Western listeners (listening studies put it on the sad side of the middle).
+2. The whole-tone scale is a perfect palindrome too (0.500) and nobody hears it as neutral: it floats.
+   A palindrome gives balance between bright and dark, not calm.
+3. Comfort is learned, which is the whole point of the home tradition.
+
+So, in Chloe: **neutral** = Dorian, the palindrome, the same for everyone; the brightness bar measures from it
+(0.5). **Home** = where a listener's ear rests, set by the home tradition (western: Dorian, so the two
+coincide; indian: Bilawal). Ronnie, on reading this: "cool", and asked that it be in the docs.
+
+## Decided: each tradition has its own home (Ronnie, 2026-12-01, "b")
+
+(First written as "its own neutral"; after the palindrome talk the words are: Dorian stays the neutral of
+brightness for everyone, and what moves is home, the resting point.)
+
 
 The neutral moves with the tradition: calm EEG, the middle of a drawn line, and wind/video at rest land on that
 tradition's home, not on Dorian. Western neutral stays Dorian (unchanged). Indian neutral: Bilawal (Ionian's
@@ -83,7 +118,7 @@ Missing: Japanese (in, yo), African traditions, blues, flamenco, klezmer, Celtic
 So the work is mostly the home-tradition choice and moving the comfort point, not new scales.
 Ronnie, 2026-12-01: "we need to do this".
 
-## Built, step 1 (2026-12-01, not committed yet)
+## Built, step 1 (2026-12-01, shipped in 9c84783)
 
 - `src/brightness.js`: `TRADITIONS` (western: Dorian home; indian: Bilawal home, the raga's just-intonation
   notes, normalized 0.554), `homeRemap(t, home)` (moves the 0.5 middle onto home, keeps 0 and 1),
