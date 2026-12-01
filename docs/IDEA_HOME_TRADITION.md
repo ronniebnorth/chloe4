@@ -85,7 +85,13 @@ And a jump's size, brave or shy, is measured from the root the listener *hears*,
 written one. Connections in Chloe (Claude's, to check with Ronnie): the drone and held notes tell the ear
 where the root is; "felt brightness" already judges moves by the notes just heard, held notes weighing most;
 and which note sounds like the root is partly learned too, like home. (Chromatic also gets 0.5 in Chloe's
-maths only by default: there is just one 12-note scale, so nothing to compare it with.)
+maths only by default: the darkest and brightest bounds are worked out on the semitone grid, and for 12 notes
+they are the same, so every 12-note scale, quarter-tone ones included, scores 0.5.)
+
+Chloe also plays notes between the piano keys (quarter tones, cents scales: maqam, makam, dastgah, ragas in
+just intonation; Ronnie's reminder). The palindrome rule still holds there: inversion pairs positions to 12
+semitones, halves included, so any palindrome, quarter tones and all, lands at exactly 0.5. And a quarter-tone
+step is an even shier step than a half step.
 
 So, in Chloe: **neutral** = Dorian, the palindrome, the same for everyone; the brightness bar measures from it
 (0.5). **Home** = where a listener's ear rests, set by the home tradition (western: Dorian, so the two
