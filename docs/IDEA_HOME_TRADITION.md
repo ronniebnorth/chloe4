@@ -69,6 +69,24 @@ What can be said against it (Claude's view, as discussed): nothing against Doria
    A palindrome gives balance between bright and dark, not calm.
 3. Comfort is learned, which is the whole point of the home tradition.
 
+### Why chromatic and whole tone don't feel neutral (Ronnie, 2026-12-01)
+
+> btw, the reason chromatic doesn't seem neutral, is because it's a tiny step everywhere.. no courage.
+
+> and the jump depends on what the listener perceives to be root.
+
+The two palindromes that don't feel neutral both have every step the same size: chromatic (a half step
+everywhere, only shy steps) and whole tone (a whole step everywhere, so it floats). With equal steps no note
+stands out, so there is no home to walk forward from or step back toward, and no choice between a shy step
+and a brave leap. Dorian is a palindrome *and* mixes step sizes. Summed up (Claude's wording of Ronnie's
+point): **neutral = balanced (a palindrome) + a mix of step sizes (a home with courage around it).**
+
+And a jump's size, brave or shy, is measured from the root the listener *hears*, which may not be the
+written one. Connections in Chloe (Claude's, to check with Ronnie): the drone and held notes tell the ear
+where the root is; "felt brightness" already judges moves by the notes just heard, held notes weighing most;
+and which note sounds like the root is partly learned too, like home. (Chromatic also gets 0.5 in Chloe's
+maths only by default: there is just one 12-note scale, so nothing to compare it with.)
+
 So, in Chloe: **neutral** = Dorian, the palindrome, the same for everyone; the brightness bar measures from it
 (0.5). **Home** = where a listener's ear rests, set by the home tradition (western: Dorian, so the two
 coincide; indian: Bilawal). Ronnie, on reading this: "cool", and asked that it be in the docs.
