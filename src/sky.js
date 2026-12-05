@@ -32,6 +32,7 @@ import LunaSky from "./lunasky.js";
 import { wind } from "./wind.js";
 import { DRAW_POINTS, drawnVals, defaultLine } from "./drawn.js";
 import * as SAT from "satellite.js";
+import { planesPresence } from "./skyobjects.js";
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -43,7 +44,7 @@ export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
 export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
-  sounds: true, emptyBright: false, sunCounts: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+  sounds: true, emptyBright: false, sunCounts: false, beeps: true, echo: true, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
 export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
 export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
@@ -74,7 +75,7 @@ const planetsPresence = (t, lat, lon) => {
 const stationsPresence = (t) => !stations ? [] : stations.map(st => { const l = look(st, t.getTime()); return l && l.el > 0 ? 0.5 * clamp01(l.el / 45) : 0; });
 // Everything together: 1 - (1-a)(1-b)..., so each thing adds and the sky never overfills
 const fill = (t, lat, lon, withSun) => {
-  const ps = [moonPresence(t, lat, lon), ...planetsPresence(t, lat, lon), ...stationsPresence(t)];
+  const ps = [moonPresence(t, lat, lon), ...planetsPresence(t, lat, lon), ...stationsPresence(t), ...planesPresence(t)];
   if (withSun) ps.push(sunPresence(t, lat, lon));
   return 1 - ps.reduce((m, p) => m * (1 - p), 1);
 };
@@ -236,7 +237,7 @@ const look = (st, ms) => {
   if (!pv.position) return null;
   const obs = { latitude: wind.lat * Math.PI / 180, longitude: wind.lon * Math.PI / 180, height: 0.1 };
   const la = SAT.ecfToLookAngles(obs, SAT.eciToEcf(pv.position, SAT.gstime(t)));
-  return { el: la.elevation * 180 / Math.PI, az: la.azimuth * 180 / Math.PI };
+  return { el: la.elevation * 180 / Math.PI, az: la.azimuth * 180 / Math.PI, km: la.rangeSat };
 };
 // Passes over the next `hours` that climb at least 10°: [{ name, rise, peak, set, maxEl }] (ms)
 export async function stationPasses(fromMs, hours = 26) {
@@ -258,6 +259,22 @@ export async function stationPasses(fromMs, hours = 26) {
 }
 // The stations above the horizon now: [{ name, el, az }]
 export const stationsUp = (ms = Date.now()) => wind.lat === null || !stations ? [] : stations.map(st => ({ name: st.name, ...look(st, ms) })).filter(x => x.el > 0);
+
+// The stations up now with how fast each is coming (-) or going (+), km/s, for the radio beep's Doppler
+export const stationsRadio = (ms = Date.now()) => stationsUp(ms).map(u => {
+  const st = stations.find(s => s.name === u.name), b = look(st, ms + 1000);
+  return { ...u, rr: b ? b.km - u.km : 0 };
+});
+
+// The moon's echo: a radio signal sent to the moon comes back in about 2.5 s (2.4 at its
+// nearest, 2.7 at its farthest). delay = the real round trip now; level 0..1 by how high it is
+// (0 when it's down). Without a place, the moon's distance from the Earth's centre.
+export function moonEcho(ms = Date.now()) {
+  const t = new Date(ms);
+  if (wind.lat === null) return { delay: 2 * LunaSky.moonGeo(t).dist / 299792.458, level: 0 };
+  const q = LunaSky.moonTopo(t, wind.lat, wind.lon), alt = LunaSky.altaz(q.ra, q.dec, t, wind.lat, wind.lon).alt;
+  return { delay: 2 * q.dist / 299792.458, level: alt > 0 ? 0.35 + 0.65 * clamp01(alt / 45) : 0, alt, km: q.dist };
+}
 
 // Work out the events (and passes) again if they're over an hour old or the place changed
 let builtFor = "";
@@ -285,6 +302,8 @@ export const skyTime = (ms) => { const t = new Date(ms), today = new Date().toDa
 const keep = (k, on) => { try { localStorage.setItem(k, on ? "1" : "0"); } catch { /* private mode */ } };
 export const setEmptyBright = (on) => { sky.emptyBright = !!on; keep("chloe-sky-empty", on); };
 export const setSunCounts = (on) => { sky.sunCounts = !!on; keep("chloe-sky-sun", on); };
+export const setBeeps = (on) => { sky.beeps = !!on; keep("chloe-sky-beeps", on); };
+export const setEcho = (on) => { sky.echo = !!on; keep("chloe-sky-echo", on); };
 
 export const setSkyMode = (m) => {
   if (!MODE_KEYS.includes(m)) return;
@@ -303,6 +322,8 @@ try {
   // empty sky = bright; before 2026-12-05 this was "moon high = dark" (chloe-sky-moondark)
   sky.emptyBright = (localStorage.getItem("chloe-sky-empty") ?? localStorage.getItem("chloe-sky-moondark")) === "1";
   sky.sunCounts = localStorage.getItem("chloe-sky-sun") === "1";
+  sky.beeps = localStorage.getItem("chloe-sky-beeps") !== "0";
+  sky.echo = localStorage.getItem("chloe-sky-echo") !== "0";
   setSkyFrom(q.get("sf"));
 } catch {}
 buildSky();
