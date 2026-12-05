@@ -7,7 +7,7 @@
 // What it sees: a 0.5° square (about 55 km), rounded again here whatever is sent, and the
 // visitor's IP address as any web request does. It logs nothing itself and keeps only an
 // 8-second cache file per square, so many listeners in one area make one request.
-// What it returns: {now (ms), src, ac: [{hex, flight, t, lat, lon, alt (ft), gs (kt), track, age (s)}]},
+// What it returns: {now (ms), src, ac: [{hex, flight, t, r, lat, lon, alt (ft), gs (kt), track, age (s)}]},
 // planes in the air within 40 nautical miles (74 km) of the square's centre.
 // adsb.fi's open data is for non-commercial use, about 1 request a second; adsb.lol is the
 // fallback (ODbL, open data).
@@ -72,6 +72,7 @@ foreach ($sources as $url) {
             'hex' => isset($a['hex']) ? $a['hex'] : '',
             'flight' => isset($a['flight']) ? trim($a['flight']) : '',
             't' => isset($a['t']) ? $a['t'] : '',
+            'r' => isset($a['r']) ? $a['r'] : '',          // registration (tail number), added 2026-12-05
             'lat' => $a['lat'], 'lon' => $a['lon'], 'alt' => $alt,
             'gs' => isset($a['gs']) ? $a['gs'] : 0,
             'track' => isset($a['track']) ? $a['track'] : 0,

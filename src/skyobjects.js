@@ -51,7 +51,7 @@ export async function refreshPlanes(force = false) {
     planes.list = raw.map(a => {
       const alt = a.alt ?? a.alt_geom ?? a.alt_baro;
       if (a.lat == null || a.lon == null || typeof alt !== "number") return null;   // no position, or on the ground
-      return { hex: a.hex, flight: (a.flight || "").trim(), type: a.t || "", lat: a.lat, lon: a.lon,
+      return { hex: a.hex, flight: (a.flight || "").trim(), type: a.t || "", reg: a.r || "", lat: a.lat, lon: a.lon,
         alt: alt * FT, gs: (a.gs || 0) * KT, track: a.track || 0, t0: now - 1000 * (a.age ?? a.seen_pos ?? 0) };
     }).filter(Boolean);
     planes.src = own ? "your receiver" : j.src || "the flight networks";
@@ -105,7 +105,7 @@ export function planesHeard(ms = Date.now(), max = 4, real = true) {
     const away = b.r - a.r;                                       // m/s, + going away
     const dop = Math.min(1.8, Math.max(0.55, SOUND / (SOUND + away)));
     const ground = Math.hypot(a.e, a.n);
-    out.push({ hex: p.hex, flight: p.flight || p.hex, type: p.type, demo: !!p.demo, km: now.r / 1000, heardKm: a.r / 1000,
+    out.push({ hex: p.hex, flight: p.flight || p.reg || p.hex, type: p.type, reg: p.reg, demo: !!p.demo, km: now.r / 1000, heardKm: a.r / 1000,
       altM: p.alt, az: Math.atan2(a.e, a.n) * 180 / Math.PI, el: Math.atan2(a.u, ground) * 180 / Math.PI, dop,
       near: Math.min(1, 1500 / a.r), lp: 250 + 7000 * Math.exp(-a.r / 4000) });
   }

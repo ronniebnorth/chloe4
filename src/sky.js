@@ -356,6 +356,13 @@ export const setEcho = (on) => { sky.echo = !!on; keep("chloe-sky-echo", on); };
 export const setSpheres = (on) => { sky.spheres = !!on; keep("chloe-sky-spheres", on); };
 // Sky sounds only: the music fades out and the sky's own sounds stay (birds, planes, beeps, spheres, events)
 export const setSkyOnly = (on) => { sky.only = !!on; keep("chloe-sky-only", on); };
+// The sky now, for "what's up now?": the moon's height and phase, the sun's height, the planets up
+export function skyNowFacts() {
+  if (wind.lat === null) return null;
+  const t = new Date(), p = LunaSky.moonPhase(t);
+  return { moonAlt: moonAlt(t, wind.lat, wind.lon), lit: p.illum, phase: p.phase_name, sunAlt: sunAlt(t, wind.lat, wind.lon),
+    planets: PLANETS.map(([n]) => [n, planetAlt(n, t, wind.lat, wind.lon)]).filter(([, a]) => a > 5) };
+}
 // A planet's altitude now from the place (degrees), or null without one (the spheres' loudness)
 export const planetAltNow = (name, ms = Date.now()) => wind.lat === null ? null : planetAlt(name, new Date(ms), wind.lat, wind.lon);
 
