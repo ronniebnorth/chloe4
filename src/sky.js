@@ -36,7 +36,7 @@ export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
 export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
-  sounds: true, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+  sounds: true, moonDark: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
 export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
 export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
@@ -46,16 +46,20 @@ const sunAlt = (t, lat, lon) => LunaSky.sunAltaz(t, lat, lon).alt;
 const lit = (t) => LunaSky.moonPhase(t).illum;
 const sunUp = (t, lat, lon) => sunAlt(t, lat, lon) > -0.833;   // the sun's top edge, with refraction
 
-// 0.08 below the horizon; up to 0.92 for a full moon near overhead (sky_chloe.py's moon_height)
+// 0.08 below the horizon; up to 0.92 for a full moon near overhead (sky_chloe.py's moon_height).
+// "moon high = dark" (sky.moonDark, Ronnie 2026-12-04) flips it: a lit moon overhead darkest, the moon down brightest.
 const moonHeight = (t, lat, lon) => {
   const alt = moonAlt(t, lat, lon);
-  return alt > 0 ? 0.12 + 0.8 * clamp01(alt / 75) * (0.35 + 0.65 * lit(t)) : 0.08;
+  const h = alt > 0 ? 0.12 + 0.8 * clamp01(alt / 75) * (0.35 + 0.65 * lit(t)) : 0.08;
+  return sky.moonDark ? 1 - h : h;
 };
 
-// The "day" mapping: the sun's height by day (brightening through dawn twilight), a lit, risen moon by night
+// The "day" mapping: the sun's height by day (brightening through dawn twilight), a lit, risen moon by night.
+// With "moon high = dark" only the moon flips (the sun still brightens the day): the moon down gives
+// the night its top (0.35), a lit moon overhead takes it to the bottom.
 const skyHeight = (t, lat, lon) => {
   const day = clamp01((sunAlt(t, lat, lon) + 6) / 50);
-  const alt = moonAlt(t, lat, lon), night = alt > 0 ? 0.35 * lit(t) * clamp01(alt / 60) : 0;
+  const alt = moonAlt(t, lat, lon), moon = alt > 0 ? 0.35 * lit(t) * clamp01(alt / 60) : 0, night = sky.moonDark ? 0.35 - moon : moon;
   return 0.06 + 0.88 * Math.max(day, night);
 };
 
@@ -247,6 +251,8 @@ export async function refreshSkyEvents(force = false) {
 export const nextSkyEvent = (ms = Date.now()) => sky.events.find(e => e.at > ms) ?? null;
 export const skyTime = (ms) => { const t = new Date(ms), today = new Date().toDateString() === t.toDateString(); return today ? hm(t) : `${md(t)} ${hm(t)}`; };
 
+export const setMoonDark = (on) => { sky.moonDark = !!on; try { localStorage.setItem("chloe-sky-moondark", on ? "1" : "0"); } catch { /* private mode */ } };
+
 export const setSkyMode = (m) => {
   if (!MODE_KEYS.includes(m)) return;
   sky.mode = m;
@@ -261,6 +267,7 @@ try {
   const m = q.get("sk") ?? localStorage.getItem("chloe-sky-mode");
   if (MODE_KEYS.includes(m)) sky.mode = m;
   sky.sounds = localStorage.getItem("chloe-sky-sounds") !== "0";
+  sky.moonDark = localStorage.getItem("chloe-sky-moondark") === "1";
   setSkyFrom(q.get("sf"));
 } catch {}
 buildSky();
