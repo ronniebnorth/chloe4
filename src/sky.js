@@ -44,7 +44,7 @@ export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
 export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
-  sounds: true, emptyBright: false, sunCounts: false, beeps: true, echo: true, spheres: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+  sounds: true, view: "full", sunCounts: false, beeps: true, echo: true, spheres: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
 export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
 export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
@@ -79,8 +79,54 @@ const fill = (t, lat, lon, withSun) => {
   if (withSun) ps.push(sunPresence(t, lat, lon));
   return 1 - ps.reduce((m, p) => m * (1 - p), 1);
 };
-// Half full (empty = dark): presence is light. Half empty (empty = bright): presence darkens.
-const turn = (p) => sky.emptyBright ? 1 - p : p;
+// How the sky sets the colour (sky.view, Ronnie 2026-12-05):
+//   full  (half full, empty sky = dark): what's up is light
+//   empty (half empty, empty sky = bright): what's up darkens it
+//   stoic: the scale never moves; it stays on the centre, 0.5, which is Dorian (the one mode that
+//          reads the same upside down, and the middle of the brightness ladder) or the listener's
+//          home scale with a home tradition chosen. Everything still sounds; nothing retunes it.
+//   even  (equanimity): it feels each thing and comes home. Arriving lifts it, staying lets it settle
+//          back, leaving dips it, then home again: the colour follows what's up against what's been up
+//          lately (an average over about half an hour), so over a whole pass it balances out.
+export const SKY_VIEWS = [
+  ["full", "half full", "Empty sky = dark: every thing up there brings light, the moon by how high and full it is, the planets after dark by how high and bright, a space station swelling as it passes."],
+  ["empty", "half empty", "Empty sky = bright: an empty sky is brightest and every thing up there darkens the music, a reason to go out and look what's there."],
+  ["stoic", "stoic", "The scale never moves: it stays on the centre, Dorian (the one mode that reads the same upside down, midway between brightest and darkest), or your home scale if you've chosen a home tradition. The satellites, planes, events and spheres all still sound; nothing up there retunes it. \"It's not things that disturb us, but our judgments about them\" (Epictetus)."],
+  ["even", "equanimity", "It feels each thing and comes home: something arriving lifts the colour, staying lets it settle back to the centre (Dorian, or your home scale), leaving dips it, then home again. Over a whole pass it balances out."],
+];
+const VIEW_KEYS = SKY_VIEWS.map(([k]) => k);
+const turn = (p) => sky.view === "empty" ? 1 - p : p;
+
+// Equanimity: the height from what's up now (p) against its recent average (base); 0.5 at rest
+const EVEN_TAU = 30 * 60000;
+const evenH = (p, base) => 0.5 + 0.42 * Math.tanh(2.2 * (p - base));
+// n heights across t0..t1, the average carried from three time-constants before t0
+function evenLine(t0, t1, n, lat, lon, tau) {
+  const span = t1 - t0, step = Math.max(60000, Math.min(tau / 6, span / 240 || tau / 6));
+  const P = (ms) => fill(new Date(ms), lat, lon, sky.sunCounts);
+  const at = (i) => t0 + (n > 1 ? span * i / (n - 1) : 0);
+  let ms = t0 - 3 * tau, base = P(ms), k = 0;
+  const out = [];
+  while (k < n) {
+    const target = at(k), next = Math.min(ms + step, target), p = P(next);
+    base += (p - base) * (1 - Math.exp(-(next - ms) / tau));
+    ms = next;
+    if (ms >= target) { out.push(evenH(p, base)); k++; }
+  }
+  return out;
+}
+// Now, live: the average worked out afresh every 30 s, carried forward between
+let evenCache = { at: 0, key: "", base: 0 };
+function evenNow(lat, lon) {
+  const now = Date.now(), key = `${lat},${lon},${sky.sunCounts}`;
+  if (now - evenCache.at > 30000 || key !== evenCache.key) {
+    let ms = now - 3 * EVEN_TAU, base = fill(new Date(ms), lat, lon, sky.sunCounts);
+    for (ms += 180000; ms < now; ms += 180000) base += (fill(new Date(ms), lat, lon, sky.sunCounts) - base) * (1 - Math.exp(-180000 / EVEN_TAU));
+    evenCache = { at: now, key, base };
+  }
+  const p = fill(new Date(now), lat, lon, sky.sunCounts);
+  return evenH(p, evenCache.base + (p - evenCache.base) * (1 - Math.exp(-(now - evenCache.at) / EVEN_TAU)));
+}
 
 // Tonight and week: what's up, over the whole range
 const fillHeight = (t, lat, lon) => 0.08 + 0.84 * turn(fill(t, lat, lon, sky.sunCounts));
@@ -135,7 +181,9 @@ export function buildSky() {
     at = t => skyHeight(t, lat, lon);
   }
   const span = end - start;
-  sky.line = Array.from({ length: DRAW_POINTS }, (_, i) => clamp01(at(new Date(start.getTime() + span * i / (DRAW_POINTS - 1)))));
+  if (mode !== "month" && sky.view === "stoic") sky.line = Array(DRAW_POINTS).fill(0.5);
+  else if (mode !== "month" && sky.view === "even") sky.line = evenLine(start.getTime(), end.getTime(), DRAW_POINTS, lat, lon, Math.max(EVEN_TAU, span / 20)).map(clamp01);
+  else sky.line = Array.from({ length: DRAW_POINTS }, (_, i) => clamp01(at(new Date(start.getTime() + span * i / (DRAW_POINTS - 1)))));
   sky.start = start; sky.end = end; sky.ok = true;
   sky.what = mode === "live" ? "the sky now, in real time (6 hours back, 6 ahead): the sun by day, the moon by night"
     : mode === "tonight" ? `tonight's moon, ${md(start)} ${hm(start)} to sunrise ${hm(end)}`
@@ -169,7 +217,7 @@ export function skyWordsAt(f) {
 
 // ---------------------------------------------------------- live
 // The sky's height right now, 0..1 (null without a place)
-export const skyHeightNow = () => wind.lat === null ? null : skyHeight(new Date(), wind.lat, wind.lon);
+export const skyHeightNow = () => wind.lat === null ? null : sky.view === "stoic" ? 0.5 : sky.view === "even" ? evenNow(wind.lat, wind.lon) : skyHeight(new Date(), wind.lat, wind.lon);
 // Journey values from the sky now, the same shape rules as Draw
 export const skyLiveVals = () => { const h = skyHeightNow() ?? 0.3; return drawnVals([h, h], 0); };
 
@@ -300,7 +348,7 @@ export const nextSkyEvent = (ms = Date.now()) => sky.events.find(e => e.at > ms)
 export const skyTime = (ms) => { const t = new Date(ms), today = new Date().toDateString() === t.toDateString(); return today ? hm(t) : `${md(t)} ${hm(t)}`; };
 
 const keep = (k, on) => { try { localStorage.setItem(k, on ? "1" : "0"); } catch { /* private mode */ } };
-export const setEmptyBright = (on) => { sky.emptyBright = !!on; keep("chloe-sky-empty", on); };
+export const setSkyView = (v) => { if (!VIEW_KEYS.includes(v)) return; sky.view = v; evenCache.at = 0; try { localStorage.setItem("chloe-sky-view", v); } catch { /* private mode */ } };
 export const setSunCounts = (on) => { sky.sunCounts = !!on; keep("chloe-sky-sun", on); };
 export const setBeeps = (on) => { sky.beeps = !!on; keep("chloe-sky-beeps", on); };
 export const setEcho = (on) => { sky.echo = !!on; keep("chloe-sky-echo", on); };
@@ -323,7 +371,9 @@ try {
   if (MODE_KEYS.includes(m)) sky.mode = m;
   sky.sounds = localStorage.getItem("chloe-sky-sounds") !== "0";
   // empty sky = bright; before 2026-12-05 this was "moon high = dark" (chloe-sky-moondark)
-  sky.emptyBright = (localStorage.getItem("chloe-sky-empty") ?? localStorage.getItem("chloe-sky-moondark")) === "1";
+  // Before 2026-12-05 this was a switch: empty sky = bright (chloe-sky-empty), before that moon high = dark
+  const v = localStorage.getItem("chloe-sky-view");
+  sky.view = VIEW_KEYS.includes(v) ? v : (localStorage.getItem("chloe-sky-empty") ?? localStorage.getItem("chloe-sky-moondark")) === "1" ? "empty" : "full";
   sky.sunCounts = localStorage.getItem("chloe-sky-sun") === "1";
   sky.beeps = localStorage.getItem("chloe-sky-beeps") !== "0";
   sky.echo = localStorage.getItem("chloe-sky-echo") !== "0";
