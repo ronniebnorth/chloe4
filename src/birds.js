@@ -20,17 +20,21 @@ import { wind } from "./wind.js";
 const API = "https://app.birdweather.com/graphql";
 export const NEAR_KM = 30;
 const MAX_AGE = 15 * 60000;
-export const birds = { on: false, station: "", stations: [], heard: [], queue: [], err: "", at: 0, stAt: 0, busy: false, played: new Set() };
+export const birds = { on: false, vol: 1, station: "", stations: [], heard: [], queue: [], err: "", at: 0, stAt: 0, busy: false, played: new Set() };
 if (typeof window !== "undefined") window.__chloeBirds = birds;   // console / tests
 try {
   birds.on = localStorage.getItem("chloe-sky-birds") === "1";
   birds.station = localStorage.getItem("chloe-sky-birdstation") || "";
+  const v = parseFloat(localStorage.getItem("chloe-sky-birdvol"));
+  if (v >= 0 && v <= 3) birds.vol = v;
   // A link can turn birds on (bd=1) and follow one station (bs=<BirdWeather station id>)
   const q = new URLSearchParams(window.location.search);
   if (q.get("bd") === "1") birds.on = true;
   if (/^\d+$/.test(q.get("bs") || "")) { birds.on = true; birds.station = q.get("bs"); }
 } catch { /* private mode */ }
 export const setBirdsOn = (on) => { birds.on = !!on; if (!on) { birds.queue = []; birds.err = ""; } try { localStorage.setItem("chloe-sky-birds", on ? "1" : "0"); } catch { /* private mode */ } };
+// Bird volume, 0 (silent) to 3 (three times the default), kept in this browser
+export const setBirdVol = (v) => { birds.vol = Math.min(3, Math.max(0, v)); try { localStorage.setItem("chloe-sky-birdvol", String(birds.vol)); } catch { /* private mode */ } };
 export const setBirdStation = (id) => { birds.station = id || ""; birds.at = 0; try { localStorage.setItem("chloe-sky-birdstation", birds.station); } catch { /* private mode */ } };
 
 const ask = async (query) => {

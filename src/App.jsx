@@ -11,7 +11,7 @@ import { spheres } from "./spheres.js";
 import { skylog, logEvent, setSay, clearLog, speak, canSpeak, announceStep, logFile, planeType, flightSay, where as logWhere, whereSay, minutesSay } from "./skylog.js";
 import { quakes, setQuakesOn, refreshQuakes, EARTH_BELL_M } from "./quakes.js";
 import { ground, setGroundOn, refreshGround, groundLastHour, GROUND_KM } from "./ground.js";
-import { birds, setBirdsOn, setBirdStation, refreshBirds, birdClip, compass as birdDir, NEAR_KM } from "./birds.js";
+import { birds, setBirdsOn, setBirdStation, setBirdVol, refreshBirds, birdClip, compass as birdDir, NEAR_KM } from "./birds.js";
 import { planes, setPlanesOn, refreshPlanes, planesHeard, DEMO_S, HEAR_KM } from "./skyobjects.js";
 import { wind, windVals, windHistoryAt, pushWindHistory, fetchWind, findPlace, setPlace, compass, windTimes, windPanNow, windDirWords, windChimes, WIND_REFRESH_MS } from "./wind.js";
 import { waitVals, waitPhase, waitPattern, waitDroneMix, waitThirdFreq, waitJetNow, jetWhineBase, WAIT_VOICE, WAIT_DROP_MIN, WAIT_DROP_MAX } from "./wait.js";
@@ -852,7 +852,8 @@ async function skyBird(ac, x, log = false) {
   const src = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner();
   src.buffer = buf; hp.type = "highpass"; hp.frequency.value = 280; lp.type = "lowpass"; lp.frequency.value = 3500 + 8000 * near;
   p.pan.value = 0.75 * Math.sin(x.az * Math.PI / 180) * (birds.station ? 0.5 : 1);
-  const lvl = Math.min(4, 0.3 / peak) * (0.25 + 0.75 * near) * 0.5, t = ac.currentTime + 0.05, dur = b - a;
+  // Levelled to the same peak, a far station about half as loud as a near one, times the bird volume
+  const lvl = Math.min(6, 0.35 / peak) * (0.45 + 0.55 * near) * birds.vol, t = ac.currentTime + 0.05, dur = b - a;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(lvl, t + 0.12); g.gain.setValueAtTime(lvl, t + dur - 0.2); g.gain.linearRampToValueAtTime(0, t + dur);
   src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(p); p.connect(chimeBus(ac));
   src.start(t, a, dur);
@@ -9372,6 +9373,12 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
               {birds.station && !birds.stations.some(s => s.id === birds.station) && <option value={birds.station}>station {birds.station}</option>}
               {birds.stations.map(s => <option key={s.id} value={s.id}>{`${s.name} · ${s.km.toFixed(0)} km ${birdDir(s.az)}`}</option>)}
             </select>
+            <label title="How loud the birds are: 100% is the default, up to 300%; all the way left is silent. Letting go plays the latest bird so you can hear it." style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              bird volume
+              <input type="range" min="0" max="3" step="0.1" value={birds.vol} onChange={e => { setBirdVol(parseFloat(e.target.value)); setSkyTick(t => t + 1); }}
+                onPointerUp={() => { const x = birds.heard[0]; if (x) skyRingRef.current?.("bird"); track(`sky/birdvol/${birds.vol}`); }} style={{ width: 90, accentColor: JOURNEY_COLOR }} />
+              <span style={{ minWidth: 28 }}>{`${Math.round(birds.vol * 100)}%`}</span>
+            </label>
             <span>{birds.err ? birds.err : !birds.stAt ? "finding the bird stations near you…"
               : !birds.stations.length && !birds.station ? `no BirdWeather stations within ${NEAR_KM} km` 
               : birds.heard.length ? <>birds heard: {[...new Map(birds.heard.map(x => [x.name, x])).values()].slice(0, 6).map(x => `${x.name} ${x.km.toFixed(0)} km ${birdDir(x.az)}, ${Math.max(1, Math.round((Date.now() - x.at) / 60000))} min ago`).join(" · ")}</>
