@@ -2,7 +2,7 @@
 
 2026-12-04 · Ronnie · written with Claude Code (Claude Opus 5.5)
 
-Not started. Related: the wind journey (`src/wind.js`, the chime in `src/App.jsx`
+Part B built 2026-12-05 as the Sky journey's "Earth bell" (src/App.jsx `earthBell`, rung by real M6.5+ quakes from src/quakes.js); the PREM ratios are still from memory and still want checking against a mode catalogue (0S0 checked against an observation: 0.8146567 mHz, Q about 5518, arXiv 2107.05449). Related: the wind journey (`src/wind.js`, the chime in `src/App.jsx`
 around `CHIME` / `chimeStrike` / `chimeTubes`), IDEA_HOME_TRADITION.md,
 HANDOFF_2026-11-24.md.
 
