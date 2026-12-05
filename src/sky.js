@@ -6,7 +6,14 @@
 // The place is the Wind journey's (wind.js): rounded to 0.1° (about 10 km), kept only in
 // this browser, never in a link.
 //
-// Mappings (the same as nerve/tools/sky_chloe.py, so a skychloe link and this agree):
+// Live (the default): the sky now, in real time, never ending, like Wind: the sun's height by
+// day, a lit, risen moon by night (the "day" mapping), changing as slowly as the sky does.
+// Real sky events ring as they happen (skyEvents): sunrise and sunset, moonrise and moonset,
+// the moon at its highest, the moon passing close to a bright star (or covering it), and the
+// space stations (ISS, Tiangong) crossing overhead (satellite.js, elements from CelesTrak).
+// Wind's "moonlight" switch uses the same live moon and events under the wind.
+//
+// Sped-up modes (the same mappings as nerve/tools/sky_chloe.py, so a skychloe link and this agree):
 //   tonight: the moon's altitude across the night, scaled by how lit it is (sunset, or now
 //            if it's already dark, to the next sunrise)
 //   week:    the same over 7 days, so each moonrise and moonset shows, the phase changing
@@ -17,17 +24,21 @@
 import LunaSky from "./lunasky.js";
 import { wind } from "./wind.js";
 import { DRAW_POINTS, drawnVals, defaultLine } from "./drawn.js";
+import * as SAT from "satellite.js";
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const HOUR = 3600000, DAY = 24 * HOUR;
 export const SKY_MODES = [
-  ["tonight", "tonight"], ["week", "week"], ["month", "month"], ["day", "day"],
+  ["live", "live (now)"], ["tonight", "tonight"], ["week", "week"], ["month", "month"], ["day", "day"],
 ];
 const MODE_KEYS = SKY_MODES.map(([k]) => k);
 export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
-export const sky = { mode: "tonight", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false };
+export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
+  sounds: true, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
+export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
 
 const moonAlt = (t, lat, lon) => { const q = LunaSky.moonTopo(t, lat, lon); return LunaSky.altaz(q.ra, q.dec, t, lat, lon).alt; };
@@ -39,6 +50,13 @@ const sunUp = (t, lat, lon) => sunAlt(t, lat, lon) > -0.833;   // the sun's top 
 const moonHeight = (t, lat, lon) => {
   const alt = moonAlt(t, lat, lon);
   return alt > 0 ? 0.12 + 0.8 * clamp01(alt / 75) * (0.35 + 0.65 * lit(t)) : 0.08;
+};
+
+// The "day" mapping: the sun's height by day (brightening through dawn twilight), a lit, risen moon by night
+const skyHeight = (t, lat, lon) => {
+  const day = clamp01((sunAlt(t, lat, lon) + 6) / 50);
+  const alt = moonAlt(t, lat, lon), night = alt > 0 ? 0.35 * lit(t) * clamp01(alt / 60) : 0;
+  return 0.06 + 0.88 * Math.max(day, night);
 };
 
 // The next moment from t (2-minute steps, up to 2 days) where the sun is up (want = true) or down
@@ -62,7 +80,10 @@ export function buildSky() {
   sky.ok = false;
   if (skyNeedsPlace(mode) && lat === null) { sky.line = defaultLine(); sky.start = sky.end = null; sky.what = ""; return sky; }
   let start = from, end, at;
-  if (mode === "tonight") {
+  if (mode === "live") {
+    start = new Date(Date.now() - LIVE_HALF); end = new Date(Date.now() + LIVE_HALF);
+    at = t => skyHeight(t, lat, lon);
+  } else if (mode === "tonight") {
     // From sunset (or now, if it's already dark) to the next sunrise
     if (sky.from) start = nextSun(new Date(from.getTime() + 12 * HOUR), lat, lon, false);   // that day's sunset
     else if (sunUp(from, lat, lon)) start = nextSun(from, lat, lon, false);
@@ -77,16 +98,13 @@ export function buildSky() {
     at = t => 0.05 + 0.9 * lit(t);
   } else {
     end = new Date(start.getTime() + DAY);
-    at = t => {
-      const day = clamp01((sunAlt(t, lat, lon) + 6) / 50);   // brightens through dawn twilight
-      const alt = moonAlt(t, lat, lon), night = alt > 0 ? 0.35 * lit(t) * clamp01(alt / 60) : 0;
-      return 0.06 + 0.88 * Math.max(day, night);
-    };
+    at = t => skyHeight(t, lat, lon);
   }
   const span = end - start;
   sky.line = Array.from({ length: DRAW_POINTS }, (_, i) => clamp01(at(new Date(start.getTime() + span * i / (DRAW_POINTS - 1)))));
   sky.start = start; sky.end = end; sky.ok = true;
-  sky.what = mode === "tonight" ? `tonight's moon, ${md(start)} ${hm(start)} to sunrise ${hm(end)}`
+  sky.what = mode === "live" ? "the sky now, in real time (6 hours back, 6 ahead): the sun by day, the moon by night"
+    : mode === "tonight" ? `tonight's moon, ${md(start)} ${hm(start)} to sunrise ${hm(end)}`
     : mode === "week" ? `seven days of moon, from ${md(start)} ${hm(start)}: each rise and set, the phase changing`
     : mode === "month" ? `a lunar month from ${md(start)}: new moon dark, full moon bright`
     : `24 hours from ${md(start)} ${hm(start)}: the sun by day, the moon by night`;
@@ -97,7 +115,7 @@ export function buildSky() {
 export const skyVals = (f) => drawnVals(sky.line, f);
 
 // The real time a moment of the journey stands for
-export const skyTimeAt = (f) => sky.start ? new Date(sky.start.getTime() + (sky.end - sky.start) * clamp01(f)) : null;
+export const skyTimeAt = (f) => skyLive() ? new Date() : sky.start ? new Date(sky.start.getTime() + (sky.end - sky.start) * clamp01(f)) : null;
 
 // What the sky was doing at f, in words: "Dec 4 23:40 · moon 34° up, 87% lit (waxing gibbous)"
 export function skyWordsAt(f) {
@@ -113,6 +131,122 @@ export function skyWordsAt(f) {
   return out.join(" · ");
 }
 
+// ---------------------------------------------------------- live
+// The sky's height right now, 0..1 (null without a place)
+export const skyHeightNow = () => wind.lat === null ? null : skyHeight(new Date(), wind.lat, wind.lon);
+// Journey values from the sky now, the same shape rules as Draw
+export const skyLiveVals = () => { const h = skyHeightNow() ?? 0.3; return drawnVals([h, h], 0); };
+
+// Where a value crosses a level between two samples, by straight-line interpolation
+const cross = (t0, v0, t1, v1, level) => t0 + (t1 - t0) * (level - v0) / (v1 - v0);
+
+// Sky events from fromMs over the next `hours`: [{ at ms, kind, label }], in time order.
+// kinds: sunrise, sunset, moonrise, moonset, moonhigh, star (the moon closest to a bright
+// star, within 5°), cover / uncover (the moon covering a star: an occultation)
+export function skyEvents(fromMs, hours = 26) {
+  const lat = wind.lat, lon = wind.lon, out = [];
+  if (lat === null) return out;
+  const STEP = 120000, n = Math.ceil(hours * HOUR / STEP);
+  let prev = null;
+  for (let i = 0; i <= n; i++) {
+    const ms = fromMs + i * STEP, t = new Date(ms);
+    const cur = { ms, sun: sunAlt(t, lat, lon) + 0.833, moon: moonAlt(t, lat, lon) - 0.125, stars: {} };
+    for (const s of LunaSky.OCCULTABLE) { const r = LunaSky.moonStar(t, s, lat, lon); cur.stars[s] = r; }
+    if (prev) {
+      if (prev.sun < 0 && cur.sun >= 0) out.push({ at: cross(prev.ms, prev.sun, ms, cur.sun, 0), kind: "sunrise", label: "sunrise" });
+      if (prev.sun >= 0 && cur.sun < 0) out.push({ at: cross(prev.ms, prev.sun, ms, cur.sun, 0), kind: "sunset", label: "sunset" });
+      if (prev.moon < 0 && cur.moon >= 0) out.push({ at: cross(prev.ms, prev.moon, ms, cur.moon, 0), kind: "moonrise", label: "moonrise" });
+      if (prev.moon >= 0 && cur.moon < 0) out.push({ at: cross(prev.ms, prev.moon, ms, cur.moon, 0), kind: "moonset", label: "moonset" });
+      if (prev.rising && cur.moon < prev.moon && prev.moon > 0) out.push({ at: prev.ms, kind: "moonhigh", label: `the moon at its highest (${Math.round(prev.moon)}°)` });
+      for (const s of LunaSky.OCCULTABLE) {
+        const a = prev.stars[s], b = cur.stars[s];
+        if (a.sep < a.radius !== b.sep < b.radius && (a.moonAlt > 0 || b.moonAlt > 0))
+          out.push({ at: cross(prev.ms, a.sep - a.radius, ms, b.sep - b.radius, 0), kind: b.sep < b.radius ? "cover" : "uncover", label: b.sep < b.radius ? `the moon covers ${s}` : `${s} comes out from behind the moon` });
+        if (prev.closing?.[s] && b.sep > a.sep && a.sep < 5 && a.moonAlt > 0)
+          out.push({ at: prev.ms, kind: "star", label: `the moon closest to ${s} (${a.sep.toFixed(1)}°)` });
+      }
+    }
+    cur.rising = prev ? cur.moon > prev.moon : false;
+    cur.closing = {};
+    if (prev) for (const s of LunaSky.OCCULTABLE) cur.closing[s] = cur.stars[s].sep < prev.stars[s].sep;
+    prev = cur;
+  }
+  return out.sort((a, b) => a.at - b.at);
+}
+
+// The space stations: elements from CelesTrak (no location sent), cached a day in this browser
+const STATIONS = [["ISS", 25544], ["Tiangong", 48274]];
+async function stationElements() {
+  const out = [];
+  for (const [name, id] of STATIONS) {
+    const key = `chloe-tle-${id}`;
+    let txt = "";
+    try {
+      const c = JSON.parse(localStorage.getItem(key) || "null");
+      if (c && Date.now() - c.at < DAY) txt = c.txt;
+      else {
+        txt = await (await fetch(`https://celestrak.org/NORAD/elements/gp.php?CATNR=${id}&FORMAT=tle`)).text();
+        if (txt.includes("\n1 ")) localStorage.setItem(key, JSON.stringify({ at: Date.now(), txt })); else txt = c?.txt ?? "";
+      }
+    } catch { try { txt = JSON.parse(localStorage.getItem(key) || "null")?.txt ?? ""; } catch { txt = ""; } }
+    const l = txt.split("\n").map(x => x.trim()).filter(Boolean);
+    if (l.length >= 3) { try { out.push({ name, rec: SAT.twoline2satrec(l[1], l[2]) }); } catch { /* bad elements */ } }
+  }
+  return out;
+}
+let stations = null;
+// A station's elevation and azimuth (degrees) from the place at ms, or null
+const look = (st, ms) => {
+  const t = new Date(ms), pv = SAT.propagate(st.rec, t);
+  if (!pv.position) return null;
+  const obs = { latitude: wind.lat * Math.PI / 180, longitude: wind.lon * Math.PI / 180, height: 0.1 };
+  const la = SAT.ecfToLookAngles(obs, SAT.eciToEcf(pv.position, SAT.gstime(t)));
+  return { el: la.elevation * 180 / Math.PI, az: la.azimuth * 180 / Math.PI };
+};
+// Passes over the next `hours` that climb at least 10°: [{ name, rise, peak, set, maxEl }] (ms)
+export async function stationPasses(fromMs, hours = 26) {
+  if (wind.lat === null) return [];
+  if (!stations) stations = await stationElements();
+  sky.satErr = stations.length ? "" : "couldn't get the space stations' orbits";
+  const out = [];
+  for (const st of stations) {
+    let pass = null;
+    for (let ms = fromMs - 15 * 60000; ms < fromMs + hours * HOUR; ms += 20000) {
+      const l = look(st, ms);
+      if (!l) continue;
+      if (l.el > 0 && !pass) pass = { name: st.name, rise: ms, peak: ms, maxEl: l.el };
+      else if (l.el > 0 && pass && l.el > pass.maxEl) Object.assign(pass, { peak: ms, maxEl: l.el });
+      else if (l.el <= 0 && pass) { pass.set = ms; if (pass.maxEl >= 10 && pass.set > fromMs) out.push(pass); pass = null; }
+    }
+  }
+  return out.sort((a, b) => a.rise - b.rise);
+}
+// The stations above the horizon now: [{ name, el, az }]
+export const stationsUp = (ms = Date.now()) => wind.lat === null || !stations ? [] : stations.map(st => ({ name: st.name, ...look(st, ms) })).filter(x => x.el > 0);
+
+// Work out the events (and passes) again if they're over an hour old or the place changed
+let builtFor = "";
+export async function refreshSkyEvents(force = false) {
+  const key = `${wind.lat},${wind.lon}`;
+  if (!force && key === builtFor && Date.now() - sky.eventsBuilt < HOUR) return false;
+  builtFor = key; sky.eventsBuilt = Date.now();
+  const from = Date.now() - LIVE_HALF;
+  sky.events = skyEvents(from, 6 + 26);
+  try {
+    const ps = await stationPasses(from, 6 + 26);
+    sky.passes = ps;
+    for (const p of ps) {
+      sky.events.push({ at: p.rise, kind: "station", label: `${p.name} passes over (${Math.round(p.maxEl)}° up)`, pass: p });
+      sky.events.push({ at: p.peak, kind: "stationhigh", label: `${p.name} overhead, ${Math.round(p.maxEl)}° up`, pass: p });
+    }
+    sky.events.sort((a, b) => a.at - b.at);
+  } catch { sky.satErr = "couldn't work out the space stations"; }
+  return true;
+}
+// The next event after now, for the page
+export const nextSkyEvent = (ms = Date.now()) => sky.events.find(e => e.at > ms) ?? null;
+export const skyTime = (ms) => { const t = new Date(ms), today = new Date().toDateString() === t.toDateString(); return today ? hm(t) : `${md(t)} ${hm(t)}`; };
+
 export const setSkyMode = (m) => {
   if (!MODE_KEYS.includes(m)) return;
   sky.mode = m;
@@ -126,6 +260,7 @@ try {
   const q = new URLSearchParams(window.location.search);
   const m = q.get("sk") ?? localStorage.getItem("chloe-sky-mode");
   if (MODE_KEYS.includes(m)) sky.mode = m;
+  sky.sounds = localStorage.getItem("chloe-sky-sounds") !== "0";
   setSkyFrom(q.get("sf"));
 } catch {}
 buildSky();

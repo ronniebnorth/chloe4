@@ -14,6 +14,7 @@
     "onnxruntime-web": "^1.31.1",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "satellite.js": "^5.0.0",
     "smplr": "^1.1.0"
   },
   "devDependencies": {
