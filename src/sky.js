@@ -13,7 +13,14 @@
 // space stations (ISS, Tiangong) crossing overhead (satellite.js, elements from CelesTrak).
 // Wind's "moonlight" switch uses the same live moon and events under the wind.
 //
-// Sped-up modes (the same mappings as nerve/tools/sky_chloe.py, so a skychloe link and this agree):
+// What's up (Ronnie 2026-12-05): the moon, the planets after dark, the space stations as they pass, and
+// (if "sun counts") the sun each have a presence, 0..1, combined so more things fill the sky more.
+// "Empty sky = dark" (half full, the default): each thing brings light. "Empty sky = bright" (half
+// empty): each thing darkens it, a reason to go out and look what's there. With the sun not counting,
+// the sun keeps its old job (brightening the day) and the things only move the night.
+//
+// Sped-up modes (with only the moon up, close to nerve/tools/sky_chloe.py's mappings; skychloe has no
+// planets, stations or switches):
 //   tonight: the moon's altitude across the night, scaled by how lit it is (sunset, or now
 //            if it's already dark, to the next sunrise)
 //   week:    the same over 7 days, so each moonrise and moonset shows, the phase changing
@@ -36,7 +43,7 @@ export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
 export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
-  sounds: true, moonDark: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+  sounds: true, emptyBright: false, sunCounts: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
 export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
 export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
@@ -46,21 +53,43 @@ const sunAlt = (t, lat, lon) => LunaSky.sunAltaz(t, lat, lon).alt;
 const lit = (t) => LunaSky.moonPhase(t).illum;
 const sunUp = (t, lat, lon) => sunAlt(t, lat, lon) > -0.833;   // the sun's top edge, with refraction
 
-// 0.08 below the horizon; up to 0.92 for a full moon near overhead (sky_chloe.py's moon_height).
-// "moon high = dark" (sky.moonDark, Ronnie 2026-12-04) flips it: a lit moon overhead darkest, the moon down brightest.
-const moonHeight = (t, lat, lon) => {
-  const alt = moonAlt(t, lat, lon);
-  const h = alt > 0 ? 0.12 + 0.8 * clamp01(alt / 75) * (0.35 + 0.65 * lit(t)) : 0.08;
-  return sky.moonDark ? 1 - h : h;
+// ---------------------------------------------------------- what's up
+// Presence, 0..1: how much each thing fills the sky
+const moonPresence = (t, lat, lon) => { const a = moonAlt(t, lat, lon); return a > 0 ? clamp01(a / 75) * (0.35 + 0.65 * lit(t)) : 0; };
+const sunPresence = (t, lat, lon) => clamp01((sunAlt(t, lat, lon) + 6) / 50);   // brightens through dawn twilight
+// The naked-eye planets, weighted by how bright they get; Uranus and Neptune can't be seen, so they don't count
+const PLANETS = [["Venus", 0.5], ["Jupiter", 0.4], ["Mars", 0.25], ["Saturn", 0.2], ["Mercury", 0.15]];
+const planetAlt = (name, t, lat, lon) => {
+  const q = LunaSky.eclToEq(LunaSky.planetLon(name, t), 0, (LunaSky.jd(t) - 2451545) / 36525);   // on the ecliptic: a few degrees out at most
+  return LunaSky.altaz(q.ra, q.dec, t, lat, lon).alt;
 };
+// Planets count only after dark (fading in from sunset to 12° below), and by how high they are:
+// two or three are above the horizon at almost any hour, so a low one barely registers
+const darkness = (t, lat, lon) => clamp01(-sunAlt(t, lat, lon) / 12);
+const planetsPresence = (t, lat, lon) => {
+  const dk = darkness(t, lat, lon);
+  return dk ? PLANETS.map(([n, w]) => dk * w * clamp01(planetAlt(n, t, lat, lon) / 45)) : [];
+};
+// A station passing over swells and fades with its height (a few minutes); known once their orbits are in
+const stationsPresence = (t) => !stations ? [] : stations.map(st => { const l = look(st, t.getTime()); return l && l.el > 0 ? 0.5 * clamp01(l.el / 45) : 0; });
+// Everything together: 1 - (1-a)(1-b)..., so each thing adds and the sky never overfills
+const fill = (t, lat, lon, withSun) => {
+  const ps = [moonPresence(t, lat, lon), ...planetsPresence(t, lat, lon), ...stationsPresence(t)];
+  if (withSun) ps.push(sunPresence(t, lat, lon));
+  return 1 - ps.reduce((m, p) => m * (1 - p), 1);
+};
+// Half full (empty = dark): presence is light. Half empty (empty = bright): presence darkens.
+const turn = (p) => sky.emptyBright ? 1 - p : p;
 
-// The "day" mapping: the sun's height by day (brightening through dawn twilight), a lit, risen moon by night.
-// With "moon high = dark" only the moon flips (the sun still brightens the day): the moon down gives
-// the night its top (0.35), a lit moon overhead takes it to the bottom.
+// Tonight and week: what's up, over the whole range
+const fillHeight = (t, lat, lon) => 0.08 + 0.84 * turn(fill(t, lat, lon, sky.sunCounts));
+
+// Live and day. Sun counts: the sun is one more thing up, over the whole range. Otherwise the old
+// "day" mapping: the sun brightens the day, and what's up moves the night within its lower part (to 0.35).
 const skyHeight = (t, lat, lon) => {
-  const day = clamp01((sunAlt(t, lat, lon) + 6) / 50);
-  const alt = moonAlt(t, lat, lon), moon = alt > 0 ? 0.35 * lit(t) * clamp01(alt / 60) : 0, night = sky.moonDark ? 0.35 - moon : moon;
-  return 0.06 + 0.88 * Math.max(day, night);
+  if (sky.sunCounts) return fillHeight(t, lat, lon);
+  const night = 0.35 * turn(fill(t, lat, lon, false));
+  return 0.06 + 0.88 * Math.max(sunPresence(t, lat, lon), night);
 };
 
 // The next moment from t (2-minute steps, up to 2 days) where the sun is up (want = true) or down
@@ -93,10 +122,10 @@ export function buildSky() {
     else if (sunUp(from, lat, lon)) start = nextSun(from, lat, lon, false);
     end = start && nextSun(start, lat, lon, true);
     if (!start || !end) { sky.line = defaultLine(); sky.start = sky.end = null; sky.what = "the sun doesn't set and rise here on that day, so there's no night to play"; return sky; }
-    at = t => moonHeight(t, lat, lon);
+    at = t => fillHeight(t, lat, lon);
   } else if (mode === "week") {
     end = new Date(start.getTime() + 7 * DAY);
-    at = t => moonHeight(t, lat, lon);
+    at = t => fillHeight(t, lat, lon);
   } else if (mode === "month") {
     end = new Date(start.getTime() + 29.53 * DAY);
     at = t => 0.05 + 0.9 * lit(t);
@@ -130,6 +159,8 @@ export function skyWordsAt(f) {
     const a = moonAlt(t, wind.lat, wind.lon), s = sunAlt(t, wind.lat, wind.lon);
     out.push(a > 0 ? `moon ${Math.round(a)}° up` : "moon down");
     if (sky.mode === "day" && s > 0) out.push(`sun ${Math.round(s)}° up`);
+    const ps = s < 0 ? PLANETS.filter(([n]) => planetAlt(n, t, wind.lat, wind.lon) > 5).map(([n]) => n) : [];
+    if (ps.length) out.push(ps.join(", "));
   }
   out.push(`${Math.round(p.illum * 100)}% lit (${p.phase_name})`);
   return out.join(" · ");
@@ -251,7 +282,9 @@ export async function refreshSkyEvents(force = false) {
 export const nextSkyEvent = (ms = Date.now()) => sky.events.find(e => e.at > ms) ?? null;
 export const skyTime = (ms) => { const t = new Date(ms), today = new Date().toDateString() === t.toDateString(); return today ? hm(t) : `${md(t)} ${hm(t)}`; };
 
-export const setMoonDark = (on) => { sky.moonDark = !!on; try { localStorage.setItem("chloe-sky-moondark", on ? "1" : "0"); } catch { /* private mode */ } };
+const keep = (k, on) => { try { localStorage.setItem(k, on ? "1" : "0"); } catch { /* private mode */ } };
+export const setEmptyBright = (on) => { sky.emptyBright = !!on; keep("chloe-sky-empty", on); };
+export const setSunCounts = (on) => { sky.sunCounts = !!on; keep("chloe-sky-sun", on); };
 
 export const setSkyMode = (m) => {
   if (!MODE_KEYS.includes(m)) return;
@@ -267,7 +300,9 @@ try {
   const m = q.get("sk") ?? localStorage.getItem("chloe-sky-mode");
   if (MODE_KEYS.includes(m)) sky.mode = m;
   sky.sounds = localStorage.getItem("chloe-sky-sounds") !== "0";
-  sky.moonDark = localStorage.getItem("chloe-sky-moondark") === "1";
+  // empty sky = bright; before 2026-12-05 this was "moon high = dark" (chloe-sky-moondark)
+  sky.emptyBright = (localStorage.getItem("chloe-sky-empty") ?? localStorage.getItem("chloe-sky-moondark")) === "1";
+  sky.sunCounts = localStorage.getItem("chloe-sky-sun") === "1";
   setSkyFrom(q.get("sf"));
 } catch {}
 buildSky();
