@@ -9310,6 +9310,9 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
         title="Off: the sun keeps its own job, brightening the day, and what's up only moves the night (with equanimity, the sun is left out). On: the sun is one more thing in the sky, the biggest: half empty, the day goes dark and the night opens up; equanimity, sunrise lifts it and sunset dips it, and day and night both settle home." style={chip(sky.sunCounts)}>
         {sky.sunCounts ? "sun counts: yes" : "sun counts: no"}</button>}
     </>;
+    // Called as a function, never as <SkyEventsRow />: a component defined inside render is a new
+    // type on every render, so React would remount it each second while the sky plays, closing an
+    // open dropdown, interrupting a slider drag and resetting the log's scroll (Ronnie 2026-12-05)
     const SkyEventsRow = () => {
       // Next: the sun's and moon's next three, and the next two station passes (not each one's overhead moment)
       const now = Date.now(), ahead = sky.events.filter(e => e.at > now);
@@ -9576,7 +9579,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
               The numbers are the real wind from <a href="https://open-meteo.com/" target="_blank" rel="noopener" style={{ color: K.a }}>Open-Meteo</a>, which updates every 15 minutes{windTimes() ? ` (this reading ${windTimes().last}, next around ${windTimes().next}, local time there)` : ""}, so they hold still in between. {wind.gusts ? "Gusts are on: the line moves with gusts and lulls Chloe invents around the real speed, as big as the real gusts allow." : "The music follows only these real readings, gliding to each new one over 10 minutes. Turn on gusts for Chloe's own gusts and lulls in between (invented, sized by the real gusts)."}
               Your location is rounded to about 10 km and kept only in this browser; links you share don't include it.
             </div>
-            {wind.moon && wind.lat !== null && <SkyEventsRow />}
+            {wind.moon && wind.lat !== null && SkyEventsRow()}
           </div>
         )}
 
@@ -9607,7 +9610,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                 style={{ background: K.bg, color: K.t1, border: `1px solid ${sky.from ? K.a : K.br}`, borderRadius: 6, padding: "5px 8px", fontFamily: "inherit", fontSize: 12, colorScheme: "dark" }} />
               </>}
             </div>
-            {skyLive() && <SkyEventsRow />}
+            {skyLive() && SkyEventsRow()}
             {skyNeedsPlace(sky.mode) && (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
                 <input value={windQuery} onChange={e => setWindQuery(e.target.value)} onKeyDown={e => { if (e.key === "Enter") windFind(); }}
