@@ -739,10 +739,12 @@ function chimeBus(ac) {
 }
 // Fade the music out (on) or back in, leaving the wind chime
 function musicMute(ac, on) {
+  if (ac && on) masterOut(ac);   // made now if no note has played yet, so the first notes start muted
   const m = ac?.__music;
   if (!m || !!m.__off === on) return;
+  const first = m.__off === undefined;   // the first call as a journey starts: mute at once, no second of music
   m.__off = on;
-  m.gain.cancelScheduledValues(ac.currentTime); m.gain.setTargetAtTime(on ? 0 : 1, ac.currentTime, 0.8);
+  m.gain.cancelScheduledValues(ac.currentTime); m.gain.setTargetAtTime(on ? 0 : 1, ac.currentTime, first && on ? 0.03 : 0.8);
 }
 // ---------------------------------------------------------- sky objects you can hear
 // A radio beep train, like Sputnik's beacon: three short beeps at hz (a fixed-dial receiver's
@@ -4560,7 +4562,7 @@ export default function Chloe() {
   useEffect(() => {
     if (!autoOn || journey === "off") {
       if (journeyRef.current) { journeyRef.current = null; setJourneyNow(null); if (!arcRef.current) setLeadTarget(null); windLean(ctxRef.current, 0); }
-      videoElRef.current?.pause(); soundStop(); videoDuck(ctxRef.current, false); musicMute(ctxRef.current, false); rainBed(ctxRef.current, false);
+      videoElRef.current?.pause(); soundStop(); videoDuck(ctxRef.current, false); musicMute(ctxRef.current, false); if (ctxRef.current?.__music) ctxRef.current.__music.__off = undefined; rainBed(ctxRef.current, false);
       const lastRun = video.runs.at(-1); if (lastRun && !lastRun.end) { lastRun.end = Date.now(); setVideoTick(t => t + 1); }
       if (video.rec) finishVideoSave();   // stopped by hand while saving: keep what there is
       setKeyCents(0); setSpiralPos(0);   // the key goes back onto the semitones

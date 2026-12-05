@@ -314,7 +314,7 @@ export async function stationPasses(fromMs, hours = 26) {
     for (let ms = fromMs - 15 * 60000; ms < fromMs + hours * HOUR; ms += 20000) {
       const l = look(st, ms);
       if (!l) continue;
-      if (l.el > 0 && !pass) pass = { name: st.name, rise: ms, peak: ms, maxEl: l.el };
+      if (l.el > 0 && !pass) pass = { name: st.name, more: st.more, rise: ms, peak: ms, maxEl: l.el };
       else if (l.el > 0 && pass && l.el > pass.maxEl) Object.assign(pass, { peak: ms, maxEl: l.el });
       else if (l.el <= 0 && pass) { pass.set = ms; if (pass.maxEl >= 10 && pass.set > fromMs) out.push(pass); pass = null; }
     }
@@ -355,7 +355,7 @@ export async function refreshSkyEvents(force = false) {
   try {
     const ps = await stationPasses(from, 6 + 26);
     sky.passes = ps;
-    for (const p of ps) {
+    for (const p of ps.filter(p => !p.more)) {   // the gong and tubes are the stations'; the "more satellites" only beep
       sky.events.push({ at: p.rise, kind: "station", label: `${p.name} passes over (${Math.round(p.maxEl)}° up)`, pass: p });
       sky.events.push({ at: p.peak, kind: "stationhigh", label: `${p.name} overhead, ${Math.round(p.maxEl)}° up`, pass: p });
     }
