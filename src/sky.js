@@ -44,7 +44,7 @@ export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
 export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
-  sounds: true, emptyBright: false, sunCounts: false, beeps: true, echo: true, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+  sounds: true, emptyBright: false, sunCounts: false, beeps: true, echo: true, spheres: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
 export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
 export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
@@ -304,6 +304,9 @@ export const setEmptyBright = (on) => { sky.emptyBright = !!on; keep("chloe-sky-
 export const setSunCounts = (on) => { sky.sunCounts = !!on; keep("chloe-sky-sun", on); };
 export const setBeeps = (on) => { sky.beeps = !!on; keep("chloe-sky-beeps", on); };
 export const setEcho = (on) => { sky.echo = !!on; keep("chloe-sky-echo", on); };
+export const setSpheres = (on) => { sky.spheres = !!on; keep("chloe-sky-spheres", on); };
+// A planet's altitude now from the place (degrees), or null without one (the spheres' loudness)
+export const planetAltNow = (name, ms = Date.now()) => wind.lat === null ? null : planetAlt(name, new Date(ms), wind.lat, wind.lon);
 
 export const setSkyMode = (m) => {
   if (!MODE_KEYS.includes(m)) return;
@@ -324,6 +327,7 @@ try {
   sky.sunCounts = localStorage.getItem("chloe-sky-sun") === "1";
   sky.beeps = localStorage.getItem("chloe-sky-beeps") !== "0";
   sky.echo = localStorage.getItem("chloe-sky-echo") !== "0";
+  sky.spheres = localStorage.getItem("chloe-sky-spheres") === "1";
   setSkyFrom(q.get("sf"));
 } catch {}
 buildSky();
