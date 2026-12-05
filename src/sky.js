@@ -45,7 +45,7 @@ export const skyNeedsPlace = (mode) => mode !== "month";
 
 // The live state the journey and the page read
 export const sky = { mode: "live", from: null, line: defaultLine(), start: null, end: null, what: "", ok: false,
-  sounds: true, view: "full", sunCounts: false, beeps: true, echo: true, spheres: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
+  sounds: true, view: "full", sunCounts: false, beeps: true, echo: true, spheres: false, only: false, events: [], eventsBuilt: 0, passes: [], satErr: "", rang: [] };
 export const LIVE_HALF = 6 * HOUR;   // live: the stage shows 6 hours back and 6 ahead, now in the middle
 export const skyLive = () => sky.mode === "live";
 if (typeof window !== "undefined") window.__chloeSky = sky;   // console / tests
@@ -354,6 +354,8 @@ export const setSunCounts = (on) => { sky.sunCounts = !!on; keep("chloe-sky-sun"
 export const setBeeps = (on) => { sky.beeps = !!on; keep("chloe-sky-beeps", on); };
 export const setEcho = (on) => { sky.echo = !!on; keep("chloe-sky-echo", on); };
 export const setSpheres = (on) => { sky.spheres = !!on; keep("chloe-sky-spheres", on); };
+// Sky sounds only: the music fades out and the sky's own sounds stay (birds, planes, beeps, spheres, events)
+export const setSkyOnly = (on) => { sky.only = !!on; keep("chloe-sky-only", on); };
 // A planet's altitude now from the place (degrees), or null without one (the spheres' loudness)
 export const planetAltNow = (name, ms = Date.now()) => wind.lat === null ? null : planetAlt(name, new Date(ms), wind.lat, wind.lon);
 
@@ -379,6 +381,7 @@ try {
   sky.beeps = localStorage.getItem("chloe-sky-beeps") !== "0";
   sky.echo = localStorage.getItem("chloe-sky-echo") !== "0";
   sky.spheres = localStorage.getItem("chloe-sky-spheres") === "1";
+  sky.only = localStorage.getItem("chloe-sky-only") === "1" || q.get("so") === "1";   // so=1 in a link: sky sounds only
   setSkyFrom(q.get("sf"));
 } catch {}
 buildSky();
