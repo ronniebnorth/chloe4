@@ -1,6 +1,6 @@
 // The log of what sounded, and Chloe saying what it was (Ronnie 2026-12-05).
 //
-// Everything the world rings in Chloe (sky events, station passes, planes, birds, quakes) goes in one
+// Everything the world rings in Chloe (sky events, satellites, planes, birds, quakes) goes in one
 // list, newest first, kept in this browser only (the last 300, through reloads, cleared at the day's
 // end). "What was that?" says the newest one aloud; "what's up now?" says the sky as it stands; and
 // "say each" announces them as they come, no more than one every 20 seconds, merging a run of the same
@@ -32,7 +32,7 @@ export function logEvent(e) {
 
 const deg360 = (az) => ((az % 360) + 360) % 360;   // planes give −180..180
 export const compass8 = (az) => ["north", "northeast", "east", "southeast", "south", "southwest", "west", "northwest"][Math.round(deg360(az) / 45) % 8];
-const NSEW = (az) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg360(az) / 45) % 8];
+export const NSEW = (az) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg360(az) / 45) % 8];
 export const minutesSay = (n) => `${n} minute${n === 1 ? "" : "s"}`;
 export const where = (km, az) => km == null ? "" : `${km < 10 ? km.toFixed(1) : Math.round(km)} km ${NSEW(az)}`;
 export const whereSay = (km, az) => km == null ? "" : `${km < 10 ? km.toFixed(1) : Math.round(km)} kilometres ${compass8(az)}`;
@@ -87,7 +87,7 @@ export function announceStep() {
   if (!skylog.say || !skylog.queue.length || now < skylog.nextSay || skylog.speaking) return;
   const first = skylog.queue[0], same = skylog.queue.filter(x => x.kind === first.kind);
   skylog.queue = skylog.queue.filter(x => x.kind !== first.kind);
-  const plural = { plane: "planes", bird: "birds", quake: "quake arrivals", station: "station passes", sky: "sky events" }[first.kind] || "things";
+  const plural = { plane: "planes", bird: "birds", quake: "quake arrivals", station: "station passes", satellite: "satellites", sky: "sky events" }[first.kind] || "things";
   const text = same.length > 1 ? `${same.length} ${plural}. Latest: ${same.at(-1).say}` : first.say;
   speak(text, { interrupt: false });
   skylog.nextSay = now + 20000;

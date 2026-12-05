@@ -73,7 +73,7 @@ const planetsPresence = (t, lat, lon) => {
   return dk ? PLANETS.map(([n, w]) => dk * w * clamp01(planetAlt(n, t, lat, lon) / 45)) : [];
 };
 // A station passing over swells and fades with its height (a few minutes); known once their orbits are in
-const stationsPresence = (t) => !stations ? [] : stations.map(st => { const l = look(st, t.getTime()); return l && l.el > 0 ? 0.5 * clamp01(l.el / 45) : 0; });
+const stationsPresence = (t) => !stations ? [] : stations.filter(st => !st.more).map(st => { const l = look(st, t.getTime()); return l && l.el > 0 ? 0.5 * clamp01(l.el / 45) : 0; });
 // Everything together: 1 - (1-a)(1-b)..., so each thing adds and the sky never overfills
 const fill = (t, lat, lon, withSun) => {
   const ps = [moonPresence(t, lat, lon), ...planetsPresence(t, lat, lon), ...stationsPresence(t), ...planesPresence(t), ...birdsPresence(t)];
@@ -259,11 +259,16 @@ export function skyEvents(fromMs, hours = 26) {
   return out.sort((a, b) => a.at - b.at);
 }
 
-// The space stations: elements from CelesTrak (no location sent), cached a day in this browser
-const STATIONS = [["ISS", 25544], ["Tiangong", 48274]];
+// The space stations: elements from CelesTrak (no location sent), cached a day in this browser.
+// "More satellites" (Ronnie 2026-12-05) adds a few more you can see or hear: Hubble, the ham radio
+// repeater SO-50, and the two Russian weather satellites an RTL-SDR can pick up (Meteor-M2 3 and 4).
+// Names checked against CelesTrak's catalogue numbers 2026-12-05.
+const STATIONS = [["ISS", 25544, "the ISS"], ["Tiangong", 48274, "Tiangong, China's space station"]];
+export const MORE_SATS = [["Hubble", 20580, "the Hubble telescope"], ["SO-50", 27607, "SO-50, a ham radio satellite"],
+  ["Meteor-M2 3", 57166, "Meteor M2 3, a weather satellite"], ["Meteor-M2 4", 59051, "Meteor M2 4, a weather satellite"]];
 async function stationElements() {
   const out = [];
-  for (const [name, id] of STATIONS) {
+  for (const [name, id, say] of [...STATIONS, ...MORE_SATS]) {
     const key = `chloe-tle-${id}`;
     let txt = "";
     try {
@@ -275,7 +280,7 @@ async function stationElements() {
       }
     } catch { try { txt = JSON.parse(localStorage.getItem(key) || "null")?.txt ?? ""; } catch { txt = ""; } }
     const l = txt.split("\n").map(x => x.trim()).filter(Boolean);
-    if (l.length >= 3) { try { out.push({ name, rec: SAT.twoline2satrec(l[1], l[2]) }); } catch { /* bad elements */ } }
+    if (l.length >= 3) { try { out.push({ name, id, say, more: !STATIONS.some(x => x[1] === id), rec: SAT.twoline2satrec(l[1], l[2]) }); } catch { /* bad elements */ } }
   }
   return out;
 }
@@ -286,15 +291,25 @@ const look = (st, ms) => {
   if (!pv.position) return null;
   const obs = { latitude: wind.lat * Math.PI / 180, longitude: wind.lon * Math.PI / 180, height: 0.1 };
   const la = SAT.ecfToLookAngles(obs, SAT.eciToEcf(pv.position, SAT.gstime(t)));
-  return { el: la.elevation * 180 / Math.PI, az: la.azimuth * 180 / Math.PI, km: la.rangeSat };
+  return { el: la.elevation * 180 / Math.PI, az: la.azimuth * 180 / Math.PI, km: la.rangeSat, lit: sunlit(pv.position, t) };
 };
+// Is a satellite in sunlight? (the sun's direction to about a degree; the Earth's shadow as a cylinder)
+function sunlit(r, t) {
+  const n = t.getTime() / 86400000 + 2440587.5 - 2451545, D = Math.PI / 180;
+  const g = (357.528 + 0.9856003 * n) * D, lam = (280.460 + 0.9856474 * n) * D + (1.915 * Math.sin(g) + 0.020 * Math.sin(2 * g)) * D, eps = (23.439 - 4e-7 * n) * D;
+  const u = [Math.cos(lam), Math.cos(eps) * Math.sin(lam), Math.sin(eps) * Math.sin(lam)];
+  const d = r.x * u[0] + r.y * u[1] + r.z * u[2];
+  return d > 0 || Math.hypot(r.x - d * u[0], r.y - d * u[1], r.z - d * u[2]) > 6371;
+}
+// The ones in play: the stations, and the others when "more satellites" is on
+const inPlay = () => !stations ? [] : stations.filter(st => !st.more || sky.moreSats);
 // Passes over the next `hours` that climb at least 10°: [{ name, rise, peak, set, maxEl }] (ms)
 export async function stationPasses(fromMs, hours = 26) {
   if (wind.lat === null) return [];
   if (!stations) stations = await stationElements();
   sky.satErr = stations.length ? "" : "couldn't get the space stations' orbits";
   const out = [];
-  for (const st of stations) {
+  for (const st of inPlay()) {
     let pass = null;
     for (let ms = fromMs - 15 * 60000; ms < fromMs + hours * HOUR; ms += 20000) {
       const l = look(st, ms);
@@ -307,7 +322,11 @@ export async function stationPasses(fromMs, hours = 26) {
   return out.sort((a, b) => a.rise - b.rise);
 }
 // The stations above the horizon now: [{ name, el, az }]
-export const stationsUp = (ms = Date.now()) => wind.lat === null || !stations ? [] : stations.map(st => ({ name: st.name, ...look(st, ms) })).filter(x => x.el > 0);
+// (more: one of the "more satellites"; visible: sunlit, 10°+ up, and the sky dark enough to see it)
+export const stationsUp = (ms = Date.now()) => wind.lat === null || !stations ? [] : inPlay().map(st => {
+  const l = look(st, ms);
+  return l && { name: st.name, id: st.id, say: st.say, more: st.more, ...l, visible: l.lit && l.el >= 10 && sunAlt(new Date(ms), wind.lat, wind.lon) < -6 };
+}).filter(x => x && x.el > 0);
 
 // The stations up now with how fast each is coming (-) or going (+), km/s, for the radio beep's Doppler
 export const stationsRadio = (ms = Date.now()) => stationsUp(ms).map(u => {
@@ -353,6 +372,7 @@ export const setSkyView = (v) => { if (!VIEW_KEYS.includes(v)) return; sky.view 
 export const setSunCounts = (on) => { sky.sunCounts = !!on; keep("chloe-sky-sun", on); };
 export const setBeeps = (on) => { sky.beeps = !!on; keep("chloe-sky-beeps", on); };
 export const setEcho = (on) => { sky.echo = !!on; keep("chloe-sky-echo", on); };
+export const setMoreSats = (on) => { sky.moreSats = !!on; keep("chloe-sky-moresats", on); refreshSkyEvents(true); };
 export const setSpheres = (on) => { sky.spheres = !!on; keep("chloe-sky-spheres", on); };
 // Sky sounds only: the music fades out and the sky's own sounds stay (birds, planes, beeps, spheres, events)
 export const setSkyOnly = (on) => { sky.only = !!on; keep("chloe-sky-only", on); };
@@ -388,6 +408,7 @@ try {
   sky.beeps = localStorage.getItem("chloe-sky-beeps") !== "0";
   sky.echo = localStorage.getItem("chloe-sky-echo") !== "0";
   sky.spheres = localStorage.getItem("chloe-sky-spheres") === "1";
+  sky.moreSats = localStorage.getItem("chloe-sky-moresats") === "1" || q.get("ms") === "1";   // ms=1 in a link: more satellites
   sky.only = localStorage.getItem("chloe-sky-only") === "1" || q.get("so") === "1";   // so=1 in a link: sky sounds only
   setSkyFrom(q.get("sf"));
 } catch {}
