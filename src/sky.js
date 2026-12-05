@@ -33,6 +33,7 @@ import { wind } from "./wind.js";
 import { DRAW_POINTS, drawnVals, defaultLine } from "./drawn.js";
 import * as SAT from "satellite.js";
 import { planesPresence } from "./skyobjects.js";
+import { birdsPresence } from "./birds.js";
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
 const HOUR = 3600000, DAY = 24 * HOUR;
@@ -75,7 +76,7 @@ const planetsPresence = (t, lat, lon) => {
 const stationsPresence = (t) => !stations ? [] : stations.map(st => { const l = look(st, t.getTime()); return l && l.el > 0 ? 0.5 * clamp01(l.el / 45) : 0; });
 // Everything together: 1 - (1-a)(1-b)..., so each thing adds and the sky never overfills
 const fill = (t, lat, lon, withSun) => {
-  const ps = [moonPresence(t, lat, lon), ...planetsPresence(t, lat, lon), ...stationsPresence(t), ...planesPresence(t)];
+  const ps = [moonPresence(t, lat, lon), ...planetsPresence(t, lat, lon), ...stationsPresence(t), ...planesPresence(t), ...birdsPresence(t)];
   if (withSun) ps.push(sunPresence(t, lat, lon));
   return 1 - ps.reduce((m, p) => m * (1 - p), 1);
 };
