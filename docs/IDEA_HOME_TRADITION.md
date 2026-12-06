@@ -167,3 +167,17 @@ So "ragas only, steered by brightness" would misplace them. Options: place each 
 brightness (Malkauns → Bhairavi thaat, dark), or use the ten thaats (12-note parents) for brightness moves
 and let the raga of the hour colour them. Needs Ronnie's ear. For now the Indian home moves the comfort
 point only; the scales stay the full catalogue.
+
+## Courage is a property of the movement, not the scale (Ronnie, 2026-12-06)
+
+> courage is moving forward quickly.
+
+Forward = **up in pitch** (his answer when asked: up in pitch, not toward brighter scales, "because where you end up doesn't
+necessarily depend upon your courage"). So brightness
+belongs to the scale (the landscape) and courage to how the melody moves through it (the frog): a big
+jump up, made quickly, is brave; a slow little step up is shy; a big jump down is fear, a half step down
+can be happy. Speed alone isn't courage ("you can move quickly in fear.. retreat"): direction gives
+the feeling, speed its strength. That makes the two truly independent (a dark forest crossed bravely), which the old
+binary-scale-theory page claimed but couldn't back. Computable as pitch climbed per unit of time, falls
+counting against it. Not measured in Chloe 4 yet. Earlier candidates ruled out: tension (`tensionOf`),
+courage as a version of brightness. Review: https://claude.ai/artifact/Vpmhmz39prLMxS1HEyBiJ3
