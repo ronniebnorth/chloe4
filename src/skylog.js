@@ -20,13 +20,13 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ day: today
 export const setSay = (on) => { skylog.say = !!on; if (!on) { skylog.queue = []; try { speechSynthesis.cancel(); } catch { /* no voice */ } } try { localStorage.setItem("chloe-sky-say", on ? "1" : "0"); } catch { /* private mode */ } };
 export const clearLog = () => { skylog.list = []; save(); };
 
-// One entry: { at (ms), kind, label (written), say (spoken), link?, km?, az? }
+// One entry: { at (ms), kind, label (written), say (spoken), link?, km?, az?, quiet? }
 export function logEvent(e) {
   const x = { at: Date.now(), ...e };
   skylog.list.unshift(x);
   if (skylog.list.length > 300) skylog.list.length = 300;
   save();
-  if (skylog.say) skylog.queue.push(x);
+  if (skylog.say && !e.quiet) skylog.queue.push(x);   // quiet: logged, not announced (previews you pressed yourself)
   return x;
 }
 
@@ -87,7 +87,7 @@ export function announceStep() {
   if (!skylog.say || !skylog.queue.length || now < skylog.nextSay || skylog.speaking) return;
   const first = skylog.queue[0], same = skylog.queue.filter(x => x.kind === first.kind);
   skylog.queue = skylog.queue.filter(x => x.kind !== first.kind);
-  const plural = { plane: "planes", bird: "birds", quake: "quake arrivals", station: "station passes", satellite: "satellites", sky: "sky events" }[first.kind] || "things";
+  const plural = { plane: "planes", bird: "birds", quake: "quake arrivals", station: "station passes", satellite: "satellites", ground: "ground", sky: "sky events" }[first.kind] || "things";
   const text = same.length > 1 ? `${same.length} ${plural}. Latest: ${same.at(-1).say}` : first.say;
   speak(text, { interrupt: false });
   skylog.nextSay = now + 20000;

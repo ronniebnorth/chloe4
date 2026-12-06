@@ -21,6 +21,7 @@
 // them and checks each record against its own last sample (the reverse integration constant).
 
 import { wind } from "./wind.js";
+import { logEvent, NSEW, compass8 } from "./skylog.js";
 
 const FDSN = "https://data.raspberryshake.org/fdsnws";
 export const GROUND_KM = 80;
@@ -149,6 +150,9 @@ export async function refreshGround(force = false) {
         ground.station = s; ground.scale = 0; ground.chunks = []; ground.lastEnd = 0; ground.delay = 0; ground.hpx = ground.hpy = undefined;
         addChunk(recs);
         ground.delay = Date.now() - ground.lastEnd + 180000;   // play it this far behind: its lag, plus 3 minutes' cushion (the archive fills in batches)
+        const mins = Math.round(ground.delay / 60000), km = s.km < 10 ? s.km.toFixed(1) : Math.round(s.km);
+        logEvent({ kind: "ground", km: s.km, az: s.az, label: `ground: Raspberry Shake ${s.sta}, ${km} km ${NSEW(s.az)}, its motion as a low drone, ${mins} min behind`,
+          say: `The ground drone: a Raspberry Shake ${km} kilometres ${compass8(s.az)}, ${mins} minutes behind` });
         break;
       }
       if (!ground.station) { ground.err = ground.stations.length ? "the Raspberry Shakes near you have no recent data" : `no Raspberry Shakes within ${GROUND_KM} km`; return true; }

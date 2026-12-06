@@ -983,7 +983,10 @@ function skyObjTick(E) {
   // It echoes the music, or with sky sounds only, the sky's sounds (the chime bus)
   const echoSrc = sky.only ? chimeBus(ac) : (masterOut(ac), ac.__music);
   if (E.echo && E.echo.src !== echoSrc) { E.echo.stop(); E.echo = null; }
-  if (me && me.level > 0 && !E.echo) E.echo = skyMoonEcho(ac, echoSrc);
+  if (me && me.level > 0 && !E.echo) {
+    E.echo = skyMoonEcho(ac, echoSrc);
+    if (now - (E.echoLogged ?? 0) > 3600000) { E.echoLogged = now; logEvent({ kind: "sky", label: `moon echo: sounds come back after ${me.delay.toFixed(2)} s, the radio round trip to the moon (${Math.round(me.km).toLocaleString()} km away)`, say: `The moon echo: ${me.delay.toFixed(1)} seconds, there and back` }); }
+  }
   if (E.echo) {
     if (me) E.echo.dl.delayTime.setTargetAtTime(me.delay, t, 2);
     E.echo.g.gain.setTargetAtTime(me ? 0.16 * me.level : 0, t, 1.5);
@@ -1003,7 +1006,11 @@ function skyObjTick(E) {
   if (live && ground.on) refreshGround();
   if (now >= (E.groundNext ?? 0)) { E.groundNext = now + 1000; groundStep(E, live && ground.on, t); }
   // Kepler's spheres (every 2 s is plenty: they move over months)
-  if (now >= (E.spheresNext ?? 0)) { E.spheresNext = now + 2000; skySpheresStep(E, (live && sky.spheres) || now < E.spheresDemo, t); }
+  if (now >= (E.spheresNext ?? 0)) {
+    E.spheresNext = now + 2000;
+    if (live && sky.spheres && !E.spheres && now - (E.spheresLogged ?? 0) > 3600000) { E.spheresLogged = now; logEvent({ kind: "sky", label: "the spheres: six planets' real speeds around the Sun, as a quiet chord", say: "The spheres are playing: the planets' speeds around the Sun" }); }
+    skySpheresStep(E, (live && sky.spheres) || now < E.spheresDemo, t);
+  }
   // The planes
   const heard = planesHeard(now, 4, live), seen = new Set();
   for (const h of heard) {
@@ -5290,7 +5297,8 @@ export default function Chloe() {
       J.satSeen[u.name] = now;
     }
     for (const e of sky.events) if (e.at > last && e.at <= now) {
-      if (e.kind !== "stationhigh" && e.kind !== "station") logEvent({ kind: "sky", label: e.label, say: e.label.charAt(0).toUpperCase() + e.label.slice(1) });
+      if (e.kind === "stationhigh") logEvent({ kind: "satellite", label: `${e.pass.name} at its highest, ${Math.round(e.pass.maxEl)}° up`, say: `${e.pass.name} is at its highest, ${Math.round(e.pass.maxEl)} degrees up` });
+      else if (e.kind !== "station") logEvent({ kind: "sky", label: e.label, say: e.label.charAt(0).toUpperCase() + e.label.slice(1) });   // a station's rise is logged when it's first up (below)
       if (!sky.sounds) continue;
       skyRing(e.kind, e.pass);
       sky.rang.unshift({ at: e.at, label: e.label }); sky.rang.length = Math.min(sky.rang.length, 6);
@@ -9354,7 +9362,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center", marginTop: 8 }}>
             <span style={{ color: K.t1, fontSize: 11 }} title="These only play an example of each sound once. They don't turn anything on: the switches above do that.">preview a sound (plays once, turns nothing on):</span>
             {[["sunset", "sunrise · sunset"], ["moonrise", "moonrise"], ["moonset", "moonset"], ["moonhigh", "moon highest"], ["star", "moon by a star"], ["station", "station rises"], ["stationhigh", "station overhead"], ["satbeep", "satellite beep"], ["plane", "plane passing"], ["spheres", "the spheres"], ...(birds.on && birds.heard.length ? [["bird", "latest bird"]] : []), ["quake", "a quake arriving"], ["earthbell", "the Earth bell"], ...(ground.on && ground.station ? [["groundhour", "the ground's last hour"]] : [])].map(([k, l]) => (
-              <button key={k} onClick={() => { wake(); skyRingRef.current?.(k); track(`sky/hear/${k}`); }} title={`Plays an example of this sound once, now${k === "sunset" ? " (the tam-tam rests 20 s between strikes)" : ""}. It doesn't turn anything on.`} style={{ ...chip(false), padding: "3px 9px", fontSize: 10, borderStyle: "dashed" }}>{`▶ ${l}`}</button>
+              <button key={k} onClick={() => { wake(); skyRingRef.current?.(k); logEvent({ kind: "preview", label: `preview: ${l.replace(/^▶\s*/, "")} (an example you pressed)`, say: `That was a preview of ${l.replace(/^▶\s*/, "")}`, quiet: true }); setSkyTick(v => v + 1); track(`sky/hear/${k}`); }} title={`Plays an example of this sound once, now${k === "sunset" ? " (the tam-tam rests 20 s between strikes)" : ""}. It doesn't turn anything on.`} style={{ ...chip(false), padding: "3px 9px", fontSize: 10, borderStyle: "dashed" }}>{`▶ ${l}`}</button>
             ))}
           </div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 8 }}>
