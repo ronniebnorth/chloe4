@@ -17,6 +17,7 @@ import { wind, windVals, windHistoryAt, pushWindHistory, fetchWind, findPlace, s
 import { waitVals, waitPhase, waitPattern, waitDroneMix, waitThirdFreq, waitJetNow, jetWhineBase, WAIT_VOICE, WAIT_DROP_MIN, WAIT_DROP_MAX } from "./wait.js";
 import * as S24 from "./scale24.js";
 import { renderString, renderTarafString, tarafCoupling, tarafTuning } from "./sitar.js";
+import { cineBus, boom as cineBoom, braam as cineBraam, riser as cineRiser, downer as cineDowner } from "./cinematic.js";
 import dudukWorkletUrl from "./duduk-worklet.js?worker&url";
 import { WAKE_PTS, WAKE_KEY_MOVES, WAKE_TEMPO_LURCH, WAKE_BEATS, WAKE_EVENTS, wakeGapMs, pickWakeEvent, another } from "./wake.js";
 
@@ -5203,6 +5204,21 @@ export default function Chloe() {
   const tamLastRef = useRef(0);
   const tamHz = () => stRef.current.aRef * 2 ** ((36 + OFFS[stRef.current.rootIdx] - 69) / 12);
   const tamPrep = () => { tamBuffer(getCtx(), tamHz()); };
+  // Cinematic hits (src/cinematic.js): boom, braam, riser, downer, on the key's
+  // root and the current scale's 3rd. Their own bus: a dark hall and a limiter.
+  const cine = (kind) => {
+    const ac = getCtx(), st = stRef.current, bus = cineBus(ac, masterOut(ac));
+    const hz = (midi) => st.aRef * 2 ** ((midi + OFFS[st.rootIdx] - 69) / 12);
+    const low = hz(24) < 30 ? hz(36) : hz(24);           // the sub root, 30-60 Hz
+    const cents = st.sel ? S24.centsOf(st.sel.pattern) : [];   // no scale chosen: a bare power chord
+    const third = cents.find(c => c >= 250 && c <= 450);  // the scale's own 3rd, if it has one
+    const r = hz(36) < 55 ? hz(48) : hz(36);              // braam root, 55-110 Hz
+    const chord = [r, r * 1.5, r * 2]; if (third != null) chord.push(r * 2 * 2 ** (third / 1200));
+    if (kind === "boom") cineBoom(ac, bus, low, 0.9);
+    else if (kind === "braam") cineBraam(ac, bus, chord, 0.75);
+    else if (kind === "riser") cineRiser(ac, bus, low, 0.7, 6);
+    else if (kind === "downer") cineDowner(ac, bus, low * 2, 0.7, 3);
+  };
   const strikeTam = (vel = 0.3, when = 0) => {
     if (Date.now() - tamLastRef.current < 20000) return;
     tamLastRef.current = Date.now();
@@ -11218,6 +11234,16 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                   fontSize: 9, cursor: "pointer", fontFamily: "inherit", fontWeight: slowHome ? 600 : 400,
                 }}>slow home</button>
               <span style={{ color: K.t2, fontSize: 10 }}>home: {slowHome ? `near ${nearestGreek(slowHomeN)} (${slowHomeN.toFixed(2)}, drifting)` : TRADITIONS[homeTrad].homeName}</span>
+            </div>
+            {/* Cinematic hits — trailer sounds on the key's root, tried by hand */}
+            <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8, flexWrap: "wrap" }}>
+              <span title="Trailer-style hits, synthesised live on the key's root (no samples). boom = a sub-bass hit diving onto the root. braam = the big brassy blast: detuned saws on root, fifth, octave and the scale's 3rd, snarling then darkening. riser = a 6-second climb ending in silence and a boom (fast upward motion: courage). downer = falling away (fast downward motion: fear). Loud and bass-heavy: start with the volume low, especially on headphones." style={{ color: K.lbl, fontSize: 9, letterSpacing: 2, cursor: "help" }}>CINEMATIC</span>
+              {["boom", "braam", "riser", "downer"].map(k => (
+                <button key={k} onClick={() => { cine(k); track(`cine/${k}`); }} style={{
+                  background: K.bg3, color: K.txt, border: `1px solid ${K.br}`, borderRadius: 3, padding: "3px 8px",
+                  fontSize: 9, cursor: "pointer", fontFamily: "inherit",
+                }}>{k}</button>
+              ))}
             </div>
             {/* World scales — how often Auto picks maqam / Turkish / real intonation */}
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
