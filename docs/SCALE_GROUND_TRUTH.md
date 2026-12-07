@@ -18,6 +18,11 @@ drift back to textbook defaults, and Ronnie can only catch mistakes inside the G
 Ionian as home is the common textbook default, and it is wrong here. Don't import "major = home" or
 "major = happy" from anywhere.
 
+Likewise, "Dorian is a minor mode" is the western major/minor label, which sorts scales by their third
+alone (a convention from about the 1600s on; medieval theory called Dorian simply the first mode). Here
+Dorian is pure neutral; "minor" describes only its third. Don't describe Dorian as minor, sad or dark.
+(Ronnie, 2026-12-06: "the fact that the world calls Dorian a minor scale is messed up... western yeah".)
+
 ## Decided by Ronnie (definitions, not ear facts)
 
 - **Dorian is pure neutral**, because its steps (W H W W W H W) are a palindrome: it is the mirror line of
