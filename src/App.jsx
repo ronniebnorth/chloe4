@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback, Fragment } from "react";
 import { Soundfont, DrumMachine } from "smplr";
-import { BRIGHTNESS_CONFIG, brightnessScore, normalizedBrightness, targetBrightness, findClosestScale, countBits, randomAtBrightness, diatonicNeighborhood, TRADITIONS, TRADITION_KEYS, homeNorm, homeRemap, suggestTradition } from './brightness';
+import { BRIGHTNESS_CONFIG, brightnessScore, normalizedBrightness, targetBrightness, findClosestScale, countBits, randomAtBrightness, diatonicNeighborhood, TRADITIONS, TRADITION_KEYS, homeNorm, homeRemap, suggestTradition, DIATONIC_MODES } from './brightness';
 import { isSuspended, isSusQuery, susChord, susCoverage, SUS_INTERVAL, nextSusStop } from "./suspended.js";
 import { NOISE_TYPES, noiseBuffer } from "./noise.js";
 import { defaultLine, drawnVals, paintLine, smoothLine, encodeLine, decodeLine } from "./drawn.js";
@@ -1765,7 +1765,19 @@ let MOOD = 0;
 // Home tradition (brightness.js TRADITIONS): HOME_N is its home scale's normalized
 // brightness, where neutral targets land (Western = Dorian = 0.5: nothing moves)
 let HOME = "western", HOME_N = 0.5;
-const toHome = (t) => homeRemap(t, HOME_N);
+// Slow home (Ronnie, 2026-12-06: "the music itself can set a person's home"; home is
+// relative). When on, home drifts toward the brightness of what has been playing: a
+// time-weighted average with a 20-minute time constant, seeded from the tradition's
+// home, kept between 0.25 and 0.75 so neither side of the ladder collapses. Dorian
+// stays 0.5 in the math; only where calm settles moves. Session only (a reload or a
+// new tradition starts again from the tradition's home). See docs/SCALE_GROUND_TRUTH.md.
+let SLOW_HOME = false, SLOW_N = 0.5;
+const SLOW_HOME_TAU = 20 * 60, SLOW_HOME_MIN = 0.25, SLOW_HOME_MAX = 0.75;
+const homeN = () => SLOW_HOME ? SLOW_N : HOME_N;
+const toHome = (t) => homeRemap(t, homeN());
+// Nearest of the seven Greek modes to a normalized brightness (the ones the ear can check)
+const GREEK_N = DIATONIC_MODES.map(m => ({ name: m.name, n: normalizedBrightness(m.pattern) }));
+const nearestGreek = (n) => GREEK_N.reduce((a, b) => Math.abs(b.n - n) < Math.abs(a.n - n) ? b : a).name;
 const moodTempo = (b) => b * (1 + 0.18 * MOOD);
 
 // Resolution (steps per octave) every played pitch is rounded to; set from the
@@ -4047,6 +4059,16 @@ export default function Chloe() {
     return TRADITIONS[v] ? v : "western";
   });
   useEffect(() => { HOME = homeTrad; HOME_N = homeNorm(homeTrad); try { localStorage.setItem("chloe-home", homeTrad); } catch {} }, [homeTrad]);
+  // Slow home: home drifts toward what has been playing (see SLOW_HOME above)
+  const [slowHome, setSlowHome] = useState(() => {
+    const v = new URLSearchParams(window.location.search).get("sh") ?? localStorage.getItem("chloe-slow-home");
+    return v === "1";
+  });
+  const [slowHomeN, setSlowHomeN] = useState(0.5);
+  useEffect(() => {
+    SLOW_HOME = slowHome; SLOW_N = homeNorm(homeTrad); setSlowHomeN(SLOW_N);
+    try { localStorage.setItem("chloe-slow-home", slowHome ? "1" : "0"); } catch { /* storage off: session only */ }
+  }, [slowHome, homeTrad]);
   const [homeHinted, setHomeHinted] = useState(() => { try { return !!localStorage.getItem("chloe-home-hinted"); } catch { return true; } });
   const dismissHomeHint = () => { setHomeHinted(true); try { localStorage.setItem("chloe-home-hinted", "1"); } catch {} };
   useEffect(() => { drawPoolRef.current = drawPool; localStorage.setItem("chloe-draw-pool", drawPool); }, [drawPool]);
@@ -4222,6 +4244,20 @@ export default function Chloe() {
     }, 15000);
     return () => clearInterval(id);
   }, [autoOn, arpOn]);
+  // Slow home drift, while music plays
+  useEffect(() => {
+    if (!slowHome || !(autoOn || arpOn)) return;
+    const STEP = 5;
+    const id = setInterval(() => {
+      const s = stRef.current.sel;
+      if (!s || s.pattern == null) return;
+      const b = normalizedBrightness(s.pattern);
+      if (!Number.isFinite(b)) return;
+      SLOW_N = Math.max(SLOW_HOME_MIN, Math.min(SLOW_HOME_MAX, SLOW_N + (b - SLOW_N) * (STEP / SLOW_HOME_TAU)));
+      setSlowHomeN(SLOW_N);
+    }, STEP * 1000);
+    return () => clearInterval(id);
+  }, [slowHome, autoOn, arpOn]);
   const demoOnRef = useRef(false);
   useEffect(() => { autoOnRef.current = autoOn; }, [autoOn]);
   const [loopOn,      setLoopOn]      = useState(false);
@@ -9118,6 +9154,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
     if (wanderRange !== 1) p.set("bfw", wanderRange);
     if (mood !== 0) p.set("mood", mood);
     if (homeTrad !== "western") p.set("home", homeTrad);
+    if (slowHome) p.set("sh", "1");
     if (moodWander) p.set("mw", "1");
     if (moodWSpeed !== 1) p.set("mws", moodWSpeed);
     if (moodWRange !== 1) p.set("mwr", moodWRange);
@@ -9150,7 +9187,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
     if (sidebarW !== 520) p.set("sw", sidebarW);
     const qs = p.toString();
     return window.location.origin + window.location.pathname + (qs ? "?" + qs : "");
-  }, [showOutside, symWander, worldShare, worldWanderOn, worldWSpeed, worldWRange, resolution, noteRange, noteRangeOn, feltAmt, feltRandom, wanderSpeed, wanderRange, mood, homeTrad, moodWander, moodWSpeed, moodWRange, drawLine, susPool, rootIdx, timbre, instrument, noteVol, reverbAmt, delayAmt, sustainMult, bpm, filter, sel, aRefRaw, droneOct, droneOn, droneWave, melMode, grouping, blend, tempoGlide, soundBlend, tuning, autoTempo, symphonic, beatStyle, beatWander, world, worldWander, weatherBrain, journey, journeyMins, sleepMins, smooth, autoLocks, sidebarW]);
+  }, [showOutside, symWander, worldShare, worldWanderOn, worldWSpeed, worldWRange, resolution, noteRange, noteRangeOn, feltAmt, feltRandom, wanderSpeed, wanderRange, mood, homeTrad, slowHome, moodWander, moodWSpeed, moodWRange, drawLine, susPool, rootIdx, timbre, instrument, noteVol, reverbAmt, delayAmt, sustainMult, bpm, filter, sel, aRefRaw, droneOct, droneOn, droneWave, melMode, grouping, blend, tempoGlide, soundBlend, tuning, autoTempo, symphonic, beatStyle, beatWander, world, worldWander, weatherBrain, journey, journeyMins, sleepMins, smooth, autoLocks, sidebarW]);
 
   // Record button: start tapping the master output; stop → download the WAV
   const toggleRec = useCallback(async () => {
@@ -10227,7 +10264,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                   {/* Track */}
                   <div style={{ position: "absolute", top: "50%", left: 0, right: 0, height: 2, background: K.bg3, borderRadius: 1, transform: "translateY(-50%)" }} />
                   {/* Neutral tick: home (the home tradition's home scale; Western = Dorian = 0.5) */}
-                  <div title={`home: ${TRADITIONS[homeTrad].homeName} (${homeTrad})`} style={{ position: "absolute", top: "50%", left: `${homeNorm(homeTrad) * 100}%`, width: 1, height: 8, background: K.t2 + "55", transform: "translate(-50%, -50%)" }} />
+                  <div title={slowHome ? `home (slow): near ${nearestGreek(slowHomeN)}, ${slowHomeN.toFixed(2)}` : `home: ${TRADITIONS[homeTrad].homeName} (${homeTrad})`} style={{ position: "absolute", top: "50%", left: `${(slowHome ? slowHomeN : homeNorm(homeTrad)) * 100}%`, width: 1, height: 8, background: K.t2 + "55", transform: "translate(-50%, -50%)" }} />
                   {/* Current scale dot */}
                   {curNorm !== null && (
                     <div style={{ position: "absolute", top: "50%", left: `${curNorm * 100}%`, width: 8, height: 8,
@@ -11175,7 +11212,12 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                   fontSize: 9, cursor: "pointer", fontFamily: "inherit", fontWeight: homeTrad === k ? 600 : 400,
                 }}>{TRADITIONS[k].label}</button>
               ))}
-              <span style={{ color: K.t2, fontSize: 10 }}>home: {TRADITIONS[homeTrad].homeName}</span>
+              <button onClick={() => { setSlowHome(v => !v); track(`home/slow/${!slowHome ? "on" : "off"}`); }} title="Slow home: home is relative, and the music itself can set it. When on, Chloe's home drifts slowly toward the brightness of what has been playing (a 20-minute average), starting from your tradition's home. Calm, the middle of a drawn line, and wind or video at rest then settle wherever this session's home has become. It stays between the darker and brighter middle of the ladder, and starts again from your tradition's home on reload. Off = home stays put." style={{
+                  background: slowHome ? K.a : K.bg3, color: slowHome ? "#000" : K.txt,
+                  border: `1px solid ${slowHome ? K.a : K.br}`, borderRadius: 3, padding: "3px 8px",
+                  fontSize: 9, cursor: "pointer", fontFamily: "inherit", fontWeight: slowHome ? 600 : 400,
+                }}>slow home</button>
+              <span style={{ color: K.t2, fontSize: 10 }}>home: {slowHome ? `near ${nearestGreek(slowHomeN)} (${slowHomeN.toFixed(2)}, drifting)` : TRADITIONS[homeTrad].homeName}</span>
             </div>
             {/* World scales — how often Auto picks maqam / Turkish / real intonation */}
             <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 8 }}>
