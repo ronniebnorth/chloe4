@@ -58,6 +58,15 @@ Label all of these as computed or sourced whenever they come up.
 - Other traditions: Indian home = Bilawal, Yaman serene (from sources on Hindustani music); maqam,
   gamelan, Japanese scales. Ronnie's framing, from what he has read rather than his ear: Lydian is to
   Indian listeners what Ionian is to western ones, the trained-happy scale, not home.
+- **India's reference scale has moved** (sourced, 2026-12-06 deep search). The 17th-century treatise
+  *Sangita Parijata* (Ahobala) used Dorian's notes as its *shuddha* (reference) scale: Bhatkhande, *A Short
+  Historical Survey of the Music of Upper India*, p. 25: "The *Shuddha* scale of *Sangita Parijata* is the
+  same as that of our modern *Kaphi Raga*" (Kafi = Dorian's notes; read on the scanned page). Today's
+  reference, set by Bhatkhande in the early 1900s, is Bilawal (Ionian's notes). The ancient Natyashastra
+  reference, *shadja grama*, also comes out Dorian on the usual reading, but that is disputed. *Shuddha*
+  means the naming reference, not necessarily the scale listeners felt as home. When and why the shift
+  happened is not established (a "14th century" claim online has no scholarly source). Supports "home is
+  relative". Full report: `nerve/reports/Dorian as home across cultures.md`.
 - Chloe's EEG directions: theta pushes darker, beta brighter, left-side frontal activity brighter. These
   are design choices, not things heard or measured to work.
 - Courage as an emotional effect: published evidence partly contradicts it (Scherer & Oshinsky 1977: fast
