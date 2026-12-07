@@ -45,6 +45,16 @@ Dorian is pure neutral; "minor" describes only its third. Don't describe Dorian 
   maqam steps can be three-quarter tones; Javanese slendro's smallest step is about 240 cents. What feels
   *bold* (not just big) may also differ by tradition; unknown.
 
+- **The music itself can set a listener's home** (Ronnie, 2026-12-06). Home is set on two time scales:
+  a lifetime of a tradition sets the default home, and minutes of a piece can set a temporary one on top.
+  Chloe's root/felt slider is the minutes-scale version: "felt" judges brightness from the notes the ear
+  is holding, so the music has made a local home. Ira Rosenberg's 1980s biofeedback music did this on
+  purpose (the patient's goal was the root). Proposed, not built: a **slow home**, where the scale Chloe has
+  played most in a long session gradually becomes the reference, and calm settles there rather than always
+  on Dorian. Dorian stays the neutral middle of the math. Background, from memory, NOT checked:
+  Krumhansl's probe-tone studies (key sense built from recent notes within seconds) and
+  statistical-learning studies (exposure alone makes frequent notes feel stable).
+
 ## Computed or sourced, NOT known by ear
 
 Label all of these as computed or sourced whenever they come up.
