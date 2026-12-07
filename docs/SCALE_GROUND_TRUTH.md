@@ -29,6 +29,17 @@ Ionian as home is the common textbook default, and it is wrong here. Don't impor
   happy. Speed alone isn't courage (you can retreat quickly in fear). Measured in the movement, not the
   destination: "where you end up doesn't necessarily depend upon your courage." (2026-12-06)
 
+## Proposed, not decided
+
+- **Measure courage in steps of the current scale, not semitones** (proposed 2026-12-06, Ronnie asked
+  for it to be added). Courage = scale degrees climbed per second, negative when falling. A minor third
+  is then a small step in a pentatonic scale and a leap in a diatonic one, so the measure adjusts to the
+  scale and, through the scale, to the tradition. Prompted by Ronnie asking whether "big and bold" differs
+  between cultures. Background, from memory, NOT checked: small intervals dominate melodies worldwide
+  (Savage et al. 2015; Mehr et al. 2019); yodeling (Alpine; Aka and Baka) and Sámi joik use wide leaps;
+  maqam steps can be three-quarter tones; Javanese slendro's smallest step is about 240 cents. What feels
+  *bold* (not just big) may also differ by tradition; unknown.
+
 ## Computed or sourced, NOT known by ear
 
 Label all of these as computed or sourced whenever they come up.
