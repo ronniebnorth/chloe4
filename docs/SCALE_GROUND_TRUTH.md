@@ -12,20 +12,22 @@ drift back to textbook defaults, and Ronnie can only catch mistakes inside the G
 > (2026-12-06)
 
 - The seven Greek modes run bright to dark: **Lydian, Ionian, Mixolydian, Dorian, Aeolian, Phrygian, Locrian.**
-- **Dorian is the neutral middle and the western home.** Not Ionian. Ionian is what westerners are
-  *trained* to hear as happy; Lydian is over the top (Ronnie, 2026-12-01).
+- In the West, Ionian is what listeners are *trained* to hear as happy; Lydian is over the top
+  (Ronnie, 2026-12-01).
 
-A past session assumed Ionian was home from training. It is wrong. Don't import "major = home" or
+Ionian as home is the common textbook default, and it is wrong here. Don't import "major = home" or
 "major = happy" from anywhere.
 
 ## Decided by Ronnie (definitions, not ear facts)
 
+- **Dorian is pure neutral**, because its steps (W H W W W H W) are a palindrome: it is the mirror line of
+  the diatonic family. "Dorian is a palindrome. It is pure neutral.. home is relative." (2026-12-06)
+- **Home is relative.** It depends on the listener and their tradition, so it is not a fixed scale.
+  Chloe's settings (Dorian as the western default, Bilawal for Indian listeners) are design choices.
 - **Courage** is a property of the movement, not the scale: moving forward quickly, and forward = **up
   in pitch**. Fast up = brave, slow little step up = shy, big jump down = fear, a half step down can be
   happy. Speed alone isn't courage (you can retreat quickly in fear). Measured in the movement, not the
   destination: "where you end up doesn't necessarily depend upon your courage." (2026-12-06)
-- **Lydian is to Indian listeners what Ionian is to western ones**: the trained-happy scale, not home.
-  (2026-12-06)
 
 ## Computed or sourced, NOT known by ear
 
@@ -38,7 +40,10 @@ Label all of these as computed or sourced whenever they come up.
   (`tools/binary_vs_sum.py`). Example: melodic minor vs Mixolydian ♭6. Both call minor pentatonic
   brighter than major pentatonic. Untested by anyone; the listening test is on `nerve/docs/TO_TEST.md`.
 - Other traditions: Indian home = Bilawal, Yaman serene (from sources on Hindustani music); maqam,
-  gamelan, Japanese scales.
+  gamelan, Japanese scales. Ronnie's framing, from what he has read rather than his ear: Lydian is to
+  Indian listeners what Ionian is to western ones, the trained-happy scale, not home.
+- Chloe's EEG directions: theta pushes darker, beta brighter, left-side frontal activity brighter. These
+  are design choices, not things heard or measured to work.
 - Courage as an emotional effect: published evidence partly contradicts it (Scherer & Oshinsky 1977: fast
   rising heard as fear and strength; speech research: falling pitch = confidence). See
   `nerve/reports/Melodic courage prior art.md`.
@@ -48,7 +53,9 @@ Label all of these as computed or sourced whenever they come up.
 1. Before stating anything about how a scale sounds or feels, ask: is it inside the Greek modes? If not,
    say it is computed or sourced.
 2. Check any new rule against the Greek modes first, where Ronnie's ear can confirm it.
-3. Never "correct" Dorian-as-home or the Lydian→Locrian order from general knowledge.
+3. Never "correct" Dorian-as-neutral or the Lydian→Locrian order from general knowledge, and never
+   treat home as fixed.
+4. Don't predict how listeners will hear an untested scale (e.g. "few would agree"). Say it is untested.
 
 ## Where this is written up
 
