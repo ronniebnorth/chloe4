@@ -78,6 +78,13 @@ not a finding.
   Irish tunes; "Scarborough Fair", "So What"). Competing explanation: the dark end is structurally harder
   to rest on (Phrygian's half step above the root, Locrian's missing 5th). See the three-mode check in
   `nerve/reports/Repertoire brightness count.md`.
+  **Result** (*computed*, 2026-12-08): comparing only the two structurally equal neighbours of Dorian,
+  Mixolydian (+1) and Aeolian (−1) (both keep the perfect 5th, no half step above the root), China leans
+  bright (95% Mixolydian, 151 vs 8 seven-note tunes), so its lean isn't just structure and "live a step
+  above neutral" fits it. Europe leans dark (Mixolydian 13–38% of the pair: Ireland 1,059 vs 1,759, the
+  Netherlands 111 vs 371, Germany 36 vs 148). Europe's bright average comes entirely from Ionian, its named
+  home (8,079 Ionian vs 44 Phrygian Dutch tunes). So in Europe the named home holds the music up, and the
+  near-neutral tunes slip to the dark side of Dorian.
 - **Also: sorrow as not landing home** (*computed*, 2026-12-08). In the Essen German collection, laments
   (Klage, Leid, Abschied) and dance/play songs use equally bright scales: +1.78 vs +1.81 steps from Dorian,
   by the collectors' key. But 24.9% of laments end on the 3rd of their major scale instead of the home
