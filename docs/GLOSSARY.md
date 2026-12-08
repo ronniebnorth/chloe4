@@ -211,10 +211,33 @@ that way in film music. That may be true, but no source was read for it.
   on the white notes) is modern Phrygian; the names slipped a step when medieval writers attached them to
   the church modes. Girolamo Mei and Vincenzo Galilei found the mismatch in the 1570s and the names stayed.
   The hymn journey plays A Phrygian, which is the Greeks' Dorian.
-- **Also:** the Greeks had character words for their modes too. From memory, NOT checked: Plato's
-  *Republic* keeps the Dorian mode for courage in war and bans the Lydian modes as soft or mournful. When
-  the names moved, those character words moved with them onto different scales. Words for meaning drift
-  just as names do.
+- **Also:** the Greeks had character words for their modes too. Plato advised that soldiers hear Dorian
+  or Phrygian to harden them and avoid Lydian, Mixolydian and Ionian "for fear of being softened"
+  (*Sourced*: Wikipedia, Mode (music), read 2026-12-08). When the names moved, those character words
+  moved with them onto different scales. Words for meaning drift just as names do.
+- **Also: the names claim an origin.** (Ronnie's point, 2026-12-08.) Each name is a people or a place:
+  Dorians (a Greek group), Locris (a region of central Greece), and Lydia and Phrygia (non-Greek peoples
+  of Anatolia). Mixolydian means "mixed Lydian." So the chain is longer than "Greek name → medieval
+  scale": a people → a singing style linked with them → a Greek octave named after them → a different
+  scale given the name later. Two links break:
+  1. *Modern names point at the wrong Greek octaves.* On the Greek diatonic table: Mixolydian B–B,
+     Lydian C–C, Phrygian D–D, Dorian E–E, Hypolydian F–F, Hypophrygian (also called Ionian) G–G,
+     Hypodorian (also called Aeolian or Locrian) A–A. So Greek **Lydian was today's major scale**: the name
+     Plato warned would soften soldiers sits on the West's later home. And Greek Ionian was today's Mixolydian.
+  2. *Even the Greek names may not mean a scale.* A *harmonia* is described as "the epitome of the
+     stylised singing of a particular district or people," not a scale. The names were tied to octave
+     species by the harmonicists (Eratocles, c. 400 BC, known only through Aristoxenus), working in the
+     enharmonic genus, which used quarter tones. Greek scales came in three genera (diatonic, chromatic,
+     enharmonic), and our white-key versions match only the diatonic one. Wikipedia: the names "should not
+     be taken to imply a historical continuity between the systems."
+  The effect: calling modern Phrygian "Middle Eastern" because the Phrygians lived in Anatolia is a link
+  made through the name, not the history. Plato's brave Dorian gets attached to D–D Dorian. And every
+  theory class quietly credits scales to peoples who probably never sang them in that form. The number
+  makes no claim about who sang it.
+  *Sourced* (Wikipedia, read 2026-12-08): Musical system of ancient Greece, Mode (music), Lydian mode,
+  Phrygian mode, Octave species. Not confirmed by those pages: that "Ionian" and "Aeolian" come from the
+  Ionian and Aeolian peoples (the Mode page ties the Aeolian harmonia to Greeks speaking the Aeolic
+  dialect).
 - **Status:** the number is the name that can't drift (binary scale page).
 
 ---
