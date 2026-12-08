@@ -10,7 +10,9 @@
      listener rates it dark (1) to bright (7). No A/B pairs, so nothing is judged against the note
      before (Ronnie, 2026-12-08: "I'm always going to relate B to A"). Each note also plays an octave up
      half the time, so "higher pitch" no longer goes with "brighter version": the score compares the two
-     versions of a note within the same octave. Results stay in this browser (localStorage); CSV download. -->
+     versions of a note within the same octave. Between notes the drone fades out, a quick scramble of
+     random notes plays, then silence, then the drone returns and settles, so the last note is forgotten
+     (Ronnie, 2026-12-08). Results stay in this browser (localStorage); CSV download. -->
 <style>
   body { background:#101418; color:#e8edf2; font:16px/1.45 system-ui, sans-serif; margin:0; padding:24px; }
   main { max-width:660px; margin:0 auto; }
@@ -41,7 +43,9 @@
 
   <div class="card" id="setup">
     <label>Repeats:
-      <select id="reps"><option value="1">1 (24 notes, ~3 min)</option><option value="2" selected>2 (48 notes, ~6 min)</option><option value="3">3 (72 notes, ~9 min)</option></select></label>
+      <select id="reps"><option value="1">1 (24 notes, ~5 min)</option><option value="2" selected>2 (48 notes, ~9 min)</option><option value="3">3 (72 notes, ~14 min)</option></select></label>
+    <p><label><input type="checkbox" id="scramble" checked> Scramble between notes (drone fades out, a quick jumble of
+    random notes, a pause, then the drone settles again) so you forget the last note</label></p>
     <p><small>Headphones or decent speakers at a moderate level. Take your time; you can replay any note.</small></p>
     <button class="big" id="start">Start</button>
   </div>
@@ -95,6 +99,26 @@ function tone(freq, t0, dur, gain) {
     o.connect(a); a.connect(g); o.start(t0); o.stop(t0 + dur + 0.05);
   }
 }
+function droneTo(level, t, ramp) {
+  if (!drone) return;
+  const g = drone.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(level, t + ramp);
+}
+function pluck(freq, t0, dur, gain) {
+  // short plucked blip for the scramble: a different sound from the test note
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "triangle"; o.frequency.value = freq; o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+// Between notes: drone out, ~1.2 s of random notes over two octaves, silence, drone back and settled.
+// Returns how many seconds until the next note may start.
+function scramble(t) {
+  droneTo(0, t, 0.25);
+  const base = root * Math.pow(2, -5 / 12);
+  for (let i = 0; i < 12; i++) pluck(base * Math.pow(2, Math.floor(Math.random() * 25) / 12), t + 0.3 + i * 0.1, 0.18, 0.12);
+  droneTo(0.16, t + 2.4, 0.8);      // silence 1.5 -> 2.4 s, then the drone fades back in
+  return 4.6;                       // and holds alone for about 1.4 s before the note
+}
 function startDrone(freq) {
   const g = ac.createGain(), lp = ac.createBiquadFilter();
   lp.type = "lowpass"; lp.frequency.value = 1400; g.connect(lp); lp.connect(master);
@@ -126,10 +150,13 @@ function buildTrials(reps) {
   return out;
 }
 
-function playTrial(first) {
+function playTrial(first, replay) {
   const t = trials[ti]; playing = true; setRate(false);
-  $("status").textContent = "Listen…";
-  const t0 = ac.currentTime + (first ? 2.0 : 0.8);   // first note waits for the drone to settle
+  const now = ac.currentTime;
+  let wait = first ? 2.0 : 0.8;                       // first note waits for the drone to settle
+  if (!first && !replay && $("scramble").checked) { $("status").textContent = "Clearing…"; wait = scramble(now); }
+  setTimeout(() => { $("status").textContent = "Listen…"; }, Math.max(0, wait - 1.2) * 1000);
+  const t0 = now + wait;
   tone(root * Math.pow(2, t.semis / 12), t0, NOTE_S, 0.22);
   setTimeout(() => { playing = false; setRate(true); $("status").textContent = "How bright was that note?"; shownAt = performance.now(); },
              (t0 + NOTE_S - ac.currentTime) * 1000);
@@ -142,7 +169,7 @@ function answer(rating) {
   const t = trials[ti];
   const rec = { when: new Date().toISOString(), session, trial: ti + 1, root_hz: root, degree: t.deg,
                 version: t.ver === "hi" ? t.hiName : t.loName, ladder: t.ver === "hi" ? "higher" : "lower",
-                octave: t.oct, semitones: t.semis, rating, replays, rt_ms: Math.round(performance.now() - shownAt) };
+                octave: t.oct, semitones: t.semis, rating, replays, scramble: $("scramble").checked, rt_ms: Math.round(performance.now() - shownAt) };
   const all = load(); all.push(rec); localStorage.setItem(KEY, JSON.stringify(all));
   ti++;
   if (ti < trials.length) showTrial(false); else finish();
@@ -188,7 +215,7 @@ $("start").onclick = () => {
   $("setup").hidden = true; $("results").hidden = true; $("trial").hidden = false;
   startDrone(root); showTrial(true);
 };
-$("replay").onclick = () => { if (!playing) { replays++; playTrial(false); } };
+$("replay").onclick = () => { if (!playing) { replays++; playTrial(false, true); } };
 $("quit").onclick = finish;
 $("again").onclick = () => { $("results").hidden = true; $("setup").hidden = false; };
 $("csv").onclick = () => {
