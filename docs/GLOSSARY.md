@@ -16,6 +16,22 @@ The scale numbers already work this way: 1709 is the measured name and "Dorian" 
 Greek mode names drifted a step in the Middle Ages because people kept the felt names and lost what they
 pointed to (see "Mode names" below). Keep both names, and say which one you mean.
 
+**Names are pointers; numbers are values.** "Imagine losing your pointers." (Ronnie, 2026-12-07)
+A felt name is a reference: it points at a meaning stored somewhere else. The Greek mode names became
+*dangling pointers*: the original meaning was lost, the address was reused, and "Dorian" went on
+pointing at something valid, just a different scale. It didn't fail like a null pointer, which would
+have crashed and been noticed. Every lookup returned clean, plausible data, so the bug ran for about 600
+years. Girolamo Mei was the debugger: he went back to the original memory, the Greek texts, and showed
+the addresses didn't match (1570s). Nobody refactored.
+
+A number like 1709 is a value, not a reference: it *is* the scale, so it can't be freed out from under
+anyone, and copying it doesn't change it. The measured name is the value. The felt name is a pointer,
+and this glossary is the table that says where each pointer points.
+
+The same bug happens with AI sessions: a fresh session keeps the felt words ("home", "minor",
+"courage") but not what Ronnie decided they point to, and fills the gap with textbook defaults (Ionian
+as home). That is why sessions read this file and `SCALE_GROUND_TRUTH.md` first.
+
 Read with `SCALE_GROUND_TRUTH.md`, which says what is known by ear (only the seven Greek modes).
 
 **Status words used below.** *Ear-verified* = Ronnie is sure by ear. *Decided* = Ronnie's definition.
