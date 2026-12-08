@@ -142,6 +142,28 @@ not a finding.
 - **What it wrongly suggests:** that it's a reading of the listener or the music. It's a control.
 - **Status:** design choice.
 
+## Making vs listening: expression ↔ regulation
+
+- **Measured:** nothing yet. It's a distinction about which way the music flows: out of a person
+  (playing, singing, composing) or into them (choosing what to hear).
+- **Felt:** "When I'm sad, if I pick up the guitar it's going to sound sad... but I'm playing Van Halen all
+  day to lift me up" (Ronnie, 2026-12-08). **Making** expresses the mood: it mirrors how you feel and you
+  can't easily play happier than you are. **Listening** regulates the mood: you choose what goes in, often
+  to pull yourself up.
+- **Why it matters:** "does hardship make music darker or brighter?" has no single answer until you say
+  which. A culture's home scale and repertoire come from what people *make* and pass on, so they might lean
+  toward the mood, while what people seek out to hear leans toward lifting it. Both can be true at once.
+- **What the evidence covers:** mostly listening. Taruffi & Koelsch 2014 (N = 772): 54.4% liked sad music
+  when sad vs 32.7% in a good mood. Garrido & Schubert 2015: sad music deepened low mood in people who
+  ruminate. Garrido et al. 2017: in groups, sad music made people feel worse, inspiring music better.
+  None of these study what people make when sad. *Sourced* via the deep-research notes, 2026-12-08:
+  `nerve/research_notes/Home scale brightness and hardship/hardship_and_mode.md`.
+- **What it wrongly suggests:** that the two never mix. Group music-making (work songs, worship, dance) is
+  making that is also meant to lift, which may be why communal music leans energetic (dance songs are faster
+  and more accented than lullabies and love songs across 86 societies, Mehr et al. 2019).
+- **Status:** *proposed* (Ronnie's observation). For Chloe (a suggestion, not decided): EEG-driven brightness is closer to making (it
+  mirrors the brain), and a journey toward brighter scales is closer to listening as regulation.
+
 ## Major / minor
 
 - **Measured:** the scale's 3rd (4 semitones = major, 3 = minor).
