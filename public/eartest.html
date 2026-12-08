@@ -37,13 +37,13 @@
 <body>
 <main>
   <h1>How bright is this note?</h1>
-  <p>A drone plays the home note the whole time. Over it, one note plays. Rate how <b>dark or bright</b> that
+  <p>A drone plays the home note the whole time. Over it, a choir sings one note. Rate how <b>dark or bright</b> that
   note feels against the home note, from 1 (dark) to 7 (bright). There's no right answer and nothing to
   compare with: just that note and home. You'll see what the notes were at the end.</p>
 
   <div class="card" id="setup">
     <label>Repeats:
-      <select id="reps"><option value="1">1 (24 notes, ~6 min)</option><option value="2" selected>2 (48 notes, ~11 min)</option><option value="3">3 (72 notes, ~17 min)</option></select></label>
+      <select id="reps"><option value="1">1 (24 notes, ~7 min)</option><option value="2" selected>2 (48 notes, ~12 min)</option><option value="3">3 (72 notes, ~18 min)</option></select></label>
     <p><label><input type="checkbox" id="scramble" checked> Scramble between notes (drone fades out, a few seconds of jumbled notes and a low hit,
     a pause, then the drone settles again) so you forget the last note</label></p>
     <p><small>Headphones or decent speakers at a moderate level. Take your time; you can replay any note.</small></p>
@@ -82,7 +82,13 @@ const PAIRS = [
   { deg: "5th", lo: 6,  hi: 7,  loName: "♭5", hiName: "5" },
 ];   // in ladder order: Lydian>Ionian lowers the 4th, Ionian>Mixolydian the 7th, ...
 const ROOTS = [196.0, 207.65, 220.0, 233.08, 246.94];   // G3 .. B3; the note plays up to an octave above
-const NOTE_S = 1.6, KEY = "chloe-eartest-v2";
+const ROOT_MIDI = { 196: 55, 207.65: 56, 220: 57, 233.08: 58, 246.94: 59 };
+// Test notes are sung by a sampled choir ("aahs", the same MusyngKite set Chloe uses), held ~3 s so
+// there's time to feel them (Ronnie, 2026-12-08). Falls back to the synth tone if it can't load.
+const CHOIR_URL = "https://gleitz.github.io/midi-js-soundfonts/MusyngKite/choir_aahs-mp3.js";
+const NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"];
+let choir = null;   // midi -> AudioBuffer
+const NOTE_S = 3.0, KEY = "chloe-eartest-v2";
 let ac, master, drone, trials = [], ti = 0, session, root, playing = false, replays = 0, shownAt = 0;
 const $ = id => document.getElementById(id);
 
@@ -99,6 +105,29 @@ function tone(freq, t0, dur, gain) {
     o.connect(a); a.connect(g); o.start(t0); o.stop(t0 + dur + 0.05);
   }
 }
+async function loadChoir(rootMidi) {
+  const txt = await (await fetch(CHOIR_URL)).text();
+  const map = {};
+  for (const m of txt.matchAll(/"([A-G]b?\d)":\s*"data:audio\/mp3;base64,([^"]+)"/g)) map[m[1]] = m[2];
+  const out = {};
+  for (let midi = rootMidi; midi <= rootMidi + 24; midi++) {
+    const name = NAMES[midi % 12] + (Math.floor(midi / 12) - 1), b64 = map[name];
+    if (!b64) throw new Error("missing " + name);
+    const bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    out[midi] = await ac.decodeAudioData(bytes.buffer);
+  }
+  return out;
+}
+function choirNote(semis, t0, dur) {
+  const buf = choir[ROOT_MIDI[root] + semis];
+  const src = ac.createBufferSource(), g = ac.createGain();
+  src.buffer = buf; src.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(CHOIR_GAIN, t0 + 0.08);
+  g.gain.setValueAtTime(CHOIR_GAIN, t0 + dur - 0.6); g.gain.linearRampToValueAtTime(0, t0 + dur);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+}
+const CHOIR_GAIN = 4.0;   // samples peak about -22 dB; this puts the choir a little above the drone
 function droneTo(level, t, ramp) {
   if (!drone) return;
   const g = drone.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(level, t + ramp);
@@ -175,7 +204,7 @@ function playTrial(first, replay) {
   if (!first && !replay && $("scramble").checked) { $("status").textContent = "Clearing…"; wait = scramble(now); }
   setTimeout(() => { $("status").textContent = "Listen…"; }, Math.max(0, wait - 1.2) * 1000);
   const t0 = now + wait;
-  tone(root * Math.pow(2, t.semis / 12), t0, NOTE_S, 0.22);
+  if (choir) choirNote(t.semis, t0, NOTE_S); else tone(root * Math.pow(2, t.semis / 12), t0, NOTE_S, 0.22);
   setTimeout(() => { playing = false; setRate(true); $("status").textContent = "How bright was that note?"; shownAt = performance.now(); },
              (t0 + NOTE_S - ac.currentTime) * 1000);
 }
@@ -187,7 +216,7 @@ function answer(rating) {
   const t = trials[ti];
   const rec = { when: new Date().toISOString(), session, trial: ti + 1, root_hz: root, degree: t.deg,
                 version: t.ver === "hi" ? t.hiName : t.loName, ladder: t.ver === "hi" ? "higher" : "lower",
-                octave: t.oct, semitones: t.semis, rating, replays, scramble: $("scramble").checked, rt_ms: Math.round(performance.now() - shownAt) };
+                octave: t.oct, semitones: t.semis, rating, replays, scramble: $("scramble").checked, voice: choir ? "choir" : "tone", rt_ms: Math.round(performance.now() - shownAt) };
   const all = load(); all.push(rec); localStorage.setItem(KEY, JSON.stringify(all));
   ti++;
   if (ti < trials.length) showTrial(false); else finish();
@@ -223,7 +252,7 @@ function finish() {
 
 $("buttons").innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<button class="rate" data-r="${n}" disabled>${n}</button>`).join("");
 document.querySelectorAll(".rate").forEach(b => b.onclick = () => answer(+b.dataset.r));
-$("start").onclick = () => {
+$("start").onclick = async () => {
   ac = ac || new (window.AudioContext || window.webkitAudioContext)();
   ac.resume();
   if (!master) { master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination); }
@@ -231,6 +260,10 @@ $("start").onclick = () => {
   root = ROOTS[Math.floor(Math.random() * ROOTS.length)];
   trials = buildTrials(+$("reps").value); ti = 0;
   $("setup").hidden = true; $("results").hidden = true; $("trial").hidden = false;
+  $("progress").textContent = ""; $("status").textContent = "Loading the choir…"; setRate(false);
+  choir = null;
+  try { choir = await loadChoir(ROOT_MIDI[root]); }
+  catch (e) { $("status").textContent = "Couldn't load the choir; using a plain tone instead."; await new Promise(r => setTimeout(r, 1500)); }
   startDrone(root); showTrial(true);
 };
 $("replay").onclick = () => { if (!playing) { replays++; playTrial(false, true); } };
