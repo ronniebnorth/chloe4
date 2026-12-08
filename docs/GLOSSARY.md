@@ -1,0 +1,161 @@
+# Glossary: the words for what Chloe measures
+
+2026-12-07 · Ronnie · written with Claude Code (Claude Opus 5.5)
+
+The math is clear; the words are the hard part. "The labeling is the hard part. Finding the right words
+for what things are. The math is clear, but what it means, or how to explain it, I have to use words."
+(Ronnie, 2026-12-07)
+
+Every axis here has two names:
+
+- **Measured name:** exactly what is computed. It can't be wrong, because it only describes the math.
+- **Felt name:** the word for what it means to a listener. This is the claim, and it needs ears or EEG to
+  check.
+
+The scale numbers already work this way: 1709 is the measured name and "Dorian" is the felt name. The
+Greek mode names drifted a step in the Middle Ages because people kept the felt names and lost what they
+pointed to (see "Mode names" below). Keep both names, and say which one you mean.
+
+Read with `SCALE_GROUND_TRUTH.md`, which says what is known by ear (only the seven Greek modes).
+
+**Status words used below.** *Ear-verified* = Ronnie is sure by ear. *Decided* = Ronnie's definition.
+*Proposed* = an idea, not decided. *Sourced* = from published work. *Design choice* = how Chloe is built,
+not a finding.
+
+---
+
+## Brightness: dark ↔ bright
+
+- **Measured:** sum of the scale's positions above the root (in semitones, or cents/100). For comparing
+  scales with different note counts, Chloe 4 normalizes it to 0–1 per note count (Dorian = 0.5).
+- **Felt:** dark ↔ bright.
+- **Why this word:** it describes the sound, not the listener, and musicians have long used light words
+  for scales. It is the least loaded of the pairs.
+- **What it wrongly suggests:** that dark = sad and bright = happy. They aren't the same axis: Ionian is
+  the scale westerners are *trained* to hear as happy, and Lydian, brighter still, is over the top. Also
+  that the 0–1 numbers mean the same thing across note counts, which is unchecked.
+- **Status:** ear-verified for the seven Greek modes (Lydian, Ionian, Mixolydian, Dorian, Aeolian,
+  Phrygian, Locrian). Everything else is computed. The 2017 binary order and the sum agree in only 125 of
+  345 families (`tools/binary_vs_sum.py`); the listening test is on the run list.
+
+## Home, neutral, centre
+
+- **Measured:** Dorian (W H W W W H W) is a palindrome, the mirror line of the diatonic family, and sits at
+  the middle of the brightness ladder (0.5).
+- **Felt:** *neutral* (Dorian) and *home* (where a listener feels settled). These are two different
+  words.
+- **Why these words:** "neutral" is exact for the palindrome: it leans neither way. "Home" is about the
+  listener.
+- **What they wrongly suggest:** that home is fixed. It isn't: "Dorian is a palindrome. It is pure
+  neutral.. home is relative." (Ronnie, 2026-12-06). Home moves with tradition (Chloe's Indian setting
+  uses Bilawal) and, with slow home on, with what has been playing.
+- **Status:** neutral = decided. Home = decided as relative; the per-tradition homes are design choices
+  from sources.
+
+## Root vs felt brightness
+
+- **Measured:** root = the scale's fixed brightness, measured from its root. Felt = brightness judged
+  also against the notes just heard (a decaying memory of recent notes).
+- **Felt:** "root" and "felt" are both measured names. The idea behind them: the music itself can set a
+  temporary home on top of the lifetime one.
+- **What it wrongly suggests:** that "felt" is what anyone actually feels. It's a model of it.
+- **Status:** design choice (the BRIGHT FEEL slider). The idea that recent notes set the key sense is
+  sourced from memory, not checked (Krumhansl's probe-tone studies).
+
+## Courage ↔ fear
+
+- **Measured:** signed speed of the melody in pitch: up = forward. Now semitones per second; proposed:
+  steps of the current scale per second.
+- **Felt:** courage ↔ fear.
+- **Why this word:** "moving forward quickly", and forward = up in pitch. "Up" already means more,
+  better, rising to the occasion.
+- **What it wrongly suggests:** that speed alone is courage ("you can move quickly in fear.. retreat"),
+  and that it describes the scale or where the melody lands ("where you end up doesn't necessarily depend
+  upon your courage"). It is in the movement.
+- **Status:** decided as a definition (2026-12-06). As an effect on listeners it is unproven and partly
+  contradicted: Scherer & Oshinsky (1977) heard fast rising as fear *and* strength; in speech, falling pitch
+  reads as confidence (`nerve/reports/Melodic courage prior art.md`). The trailer journey's risers and
+  downers use it as a design choice.
+
+## Approach ↔ withdrawal
+
+- **Measured:** in Chloe, nothing directly. On the EEG side, frontal asymmetry (more left-frontal
+  activity is linked to approach in Davidson's work); Chloe maps left-frontal activity to brighter.
+- **Felt:** approach ↔ withdrawal: moving toward or away.
+- **Why these words:** they are the motivation words from psychology, and they are body words: toward and
+  away.
+- **What they wrongly suggest:** that withdrawal is bad. In ordinary English it sounds like loss or
+  illness, but in the frame below (wisdom) withdrawal is half of something good. Also that Chloe measures
+  it; it doesn't.
+- **Status:** sourced (Davidson's approach/withdrawal model, from memory here). Chloe's EEG direction is
+  a design choice, not measured to work.
+
+## Love: approach and separation
+
+- **Measured:** nothing yet. A rhythm, not a level: coming together and coming apart, over time.
+- **Felt:** love.
+- **Source:** Ira Rosenberg's framework, from his book *Changing: On the Biodynamics of Moral Courage in
+  Turning Points of Love and Wisdom* (2009) and his correspondence (paraphrased; his email stays private).
+  See the Claude Doc "Love, wisdom and courage: Ira Rosenberg's rhythms and Chloe".
+- **What it wrongly suggests:** that separation is the opposite of love. In this frame it is part of the
+  rhythm.
+- **Status:** sourced (Ira). How it would map to music is open.
+
+## Wisdom: withdrawal and return
+
+- **Measured:** nothing yet. Also a rhythm: stepping back and coming back.
+- **Felt:** wisdom.
+- **Source:** Ira Rosenberg (as above); compare Toynbee's "withdrawal and return" in *A Study of History*.
+- **What it wrongly suggests:** see Approach ↔ withdrawal. Withdrawal here is a move, not a loss.
+- **Status:** sourced. Open.
+
+## Tension: calm ↔ urgent
+
+- **Measured:** the average clash of every pair of notes in the scale (semitones and major 7ths clash
+  most, the tritone next, whole tones and minor 7ths a little), mapped to 0–1 (`tensionOf` in `App.jsx`).
+- **Felt:** calm ↔ urgent; Storm's "storm".
+- **What it wrongly suggests:** that it's a measure of dissonance as heard. It's a simple model, and
+  clash depends on context (a semitone in a melody isn't heard like a semitone in a chord).
+- **Status:** design choice.
+
+## Mood: chill ↔ epic
+
+- **Measured:** nothing; it's a slider that leans a bundle of settings (tempo ±18%, note length, reverb,
+  drums, instrument choice, how much tension is allowed).
+- **Felt:** chill ↔ epic.
+- **What it wrongly suggests:** that it's a reading of the listener or the music. It's a control.
+- **Status:** design choice.
+
+## Major / minor
+
+- **Measured:** the scale's 3rd (4 semitones = major, 3 = minor).
+- **Felt:** western shorthand for happy and sad.
+- **What it wrongly suggests:** that the 3rd decides a scale's character. It sorts by one note. Dorian has
+  a minor 3rd and is pure neutral here. "The fact that the world calls Dorian a minor scale is messed up"
+  (Ronnie, 2026-12-06).
+- **Status:** avoid as a description. Say "minor 3rd" if the 3rd is what you mean.
+
+## Mode names
+
+- **Measured:** the number (1709 = 0 2 3 5 7 9 10) or the step pattern.
+- **Felt:** Dorian, Phrygian, and so on.
+- **What they wrongly suggest:** that the name points to the same scale everywhere. Greek "Dorian" (E to E
+  on the white notes) is modern Phrygian; the names slipped a step when medieval writers attached them to
+  the church modes. Girolamo Mei and Vincenzo Galilei found the mismatch in the 1570s and the names stayed.
+  The hymn journey plays A Phrygian, which is the Greeks' Dorian.
+- **Also:** the Greeks had character words for their modes too. From memory, NOT checked: Plato's
+  *Republic* keeps the Dorian mode for courage in war and bans the Lydian modes as soft or mournful. When
+  the names moved, those character words moved with them onto different scales. Words for meaning drift
+  just as names do.
+- **Status:** the number is the name that can't drift (binary scale page).
+
+---
+
+## How to use this
+
+1. When writing about an axis, give the measured name at least once, then use the felt word.
+2. Label the felt word with its status (ear-verified, decided, proposed, sourced, design choice).
+3. Don't swap in a stronger word than the one decided: "bright", not "happy"; "courage" as defined above,
+   not "confidence" or "power".
+4. When a word fights its meaning (withdrawal, minor), say so where it's used.
+5. New axes go here with both names before they go in the UI or on the public page.

@@ -98,3 +98,4 @@ Label all of these as computed or sourced whenever they come up.
 - Public page: https://ronniebnorth.github.io/binary-scale-theory.html ("What Has Been Checked by Ear")
 - Review doc: https://claude.ai/artifact/Vpmhmz39prLMxS1HEyBiJ3 (Chloe 4 against Binary Scale Theory)
 - Home and courage reasoning: `docs/IDEA_HOME_TRADITION.md`
+- The words for each axis (measured name, felt name, status): `docs/GLOSSARY.md`
