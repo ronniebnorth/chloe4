@@ -67,6 +67,13 @@ not a finding.
   uses Bilawal) and, with slow home on, with what has been playing.
 - **Status:** neutral = decided. Home = decided as relative; the per-tradition homes are design choices
   from sources.
+- **Also: sorrow as not landing home** (*computed*, 2026-12-08). In the Essen German collection, laments
+  (Klage, Leid, Abschied) and dance/play songs use equally bright scales: +1.78 vs +1.81 steps from Dorian,
+  by the collectors' key. But 24.9% of laments end on the 3rd of their major scale instead of the home
+  note, against 10.9% of dance songs. Counted by where the song lands, laments are clearly darker (+0.70 vs
+  +1.26; the 95% intervals don't overlap). Sorrow showed up as *not coming home*, not as a darker scale.
+  In China (Essen) laments and work/dance songs came out the same (+0.87 each). Only the mode order is
+  ear-verified; this is counted from scores. Report: `nerve/reports/Repertoire brightness count.md`.
 
 ## Root vs felt brightness
 
