@@ -151,6 +151,33 @@ not a finding.
   (Ronnie, 2026-12-06).
 - **Status:** avoid as a description. Say "minor 3rd" if the 3rd is what you mean.
 
+**Why Dorian ended up "minor": a different problem from the naming mixup.** The mode-name mixup is a
+pointer problem: "Dorian" points at the wrong scale (see Mode names). Calling Dorian "minor" is a
+*resolution* problem: a two-box label (one note, the 3rd) applied to a seven-step brightness ladder. The
+middle step has to be pushed into one box. Dorian is that middle step, the scale that is its own mirror
+(2 1 2 2 2 1 2). Its 3rd is minor and its 6th is major. The two disagree, which is what neutral looks
+like. The label reads only the 3rd.
+
+Where the zero sits decides how it looks. Counted from Ionian, Lydian is +1, Mixolydian −1, Dorian −2,
+Aeolian −3, Phrygian −4, Locrian −5. Five of seven fall below zero and Dorian looks dark. Counted from
+Dorian, the ladder is even, three steps each way. Same scales, different zero: "minor" says where the
+listener stands, not what Dorian is (home is relative).
+
+The West settled on two homes, not one: Ionian for major and Aeolian for minor. Dorian was neither. It
+shares the minor 3rd with Aeolian, so it went in the minor box. (Ronnie's reading, 2026-12-08: the shift
+came from Ionian becoming home for westerners. *Proposed*, not checked against a history of the change.)
+
+*Sourced* (Wikipedia, read 2026-12-08):
+- Glarean's *Dodecachordon* (1547) added Ionian and Aeolian to the modes.
+- Music before about 1600 is described as modal. Modern tonality is dated from about Monteverdi
+  (c. 1595), with full tonal harmony replacing the church modes more than a century later. Rameau's
+  *Treatise on Harmony* (1722) is called the first coherent system of it.
+- Bach's Toccata and Fugue in D minor, BWV 538, is nicknamed "Dorian" because it is written without a key
+  signature (the page marks this "citation needed").
+
+Not found in the sources and left out: any claim that Dorian-style key signatures were common and later
+read as minor.
+
 ## Mode names
 
 - **Measured:** the number (1709 = 0 2 3 5 7 9 10) or the step pattern.
