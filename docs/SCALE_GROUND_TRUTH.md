@@ -46,7 +46,7 @@ Readings, not decided: single intervals seem to track consonance (4th, 5th nice;
 minor 6th dark or strange) more than ladder brightness, which belongs to a whole scale and shows up when
 comparing two versions of the same note (♭3 vs 3). The happy minor 3rd and weird major 3rd may come from
 a rock-guitar ear (E–G is the E minor pentatonic riff) and from low-register muddiness. Ronnie's own
-next step: notes closer together and higher up. Follow-up: the blind same-note test
+next step: notes closer together and higher up. Follow-up: the blind one-note rating test (single notes over a drone, rated 1-7, octave randomized)
 (`public/eartest.html`, https://ronniebnorth.github.io/chloe4/eartest.html).
 
 ## Decided by Ronnie (definitions, not ear facts)

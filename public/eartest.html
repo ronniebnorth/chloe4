@@ -3,56 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Chloe ear test: which is brighter?</title>
+<title>Chloe ear test: how bright is this note?</title>
 <!-- 2026-12-08 · Ronnie · written with Claude Code (Claude Opus 5.5)
-     Blind test of the brightness ladder, one note at a time: over a drone, two versions of the same
-     scale note (b2 vs 2, b3 vs 3, 4 vs #4, b5 vs 5, b6 vs 6, b7 vs 7) play in random order and the
-     listener says which is brighter. The ladder predicts the higher version every time. Results stay
-     in this browser (localStorage) and can be downloaded as CSV. -->
+     Blind test of the brightness ladder, one note at a time. Each step down the ladder lowers one note
+     by a half step (#4>4, 7>b7, 3>b3, 6>b6, 2>b2, 5>b5). Here a single note plays over a drone and the
+     listener rates it dark (1) to bright (7). No A/B pairs, so nothing is judged against the note
+     before (Ronnie, 2026-12-08: "I'm always going to relate B to A"). Each note also plays an octave up
+     half the time, so "higher pitch" no longer goes with "brighter version": the score compares the two
+     versions of a note within the same octave. Results stay in this browser (localStorage); CSV download. -->
 <style>
   body { background:#101418; color:#e8edf2; font:16px/1.45 system-ui, sans-serif; margin:0; padding:24px; }
-  main { max-width:640px; margin:0 auto; }
+  main { max-width:660px; margin:0 auto; }
   h1 { font-size:22px; margin:0 0 6px; }
   p, li { color:#d3dbe3; }
   .card { background:#1a2129; border:1px solid #2f3b47; border-radius:10px; padding:18px; margin:16px 0; }
   button { font:inherit; color:#e8edf2; background:#24303c; border:2px solid #4a90c8; border-radius:8px;
-           padding:12px 18px; margin:6px 6px 6px 0; cursor:pointer; }
+           padding:12px 16px; margin:5px 5px 5px 0; cursor:pointer; }
   button:disabled { opacity:.45; cursor:default; }
   button.big { font-size:18px; padding:14px 24px; }
+  .rate { min-width:52px; font-size:20px; font-weight:700; }
+  .scale { display:flex; justify-content:space-between; color:#c2ccd6; font-size:14px; max-width:420px; }
   #progress { font-size:14px; color:#c2ccd6; }
+  #status { font-size:18px; min-height:1.5em; }
   table { border-collapse:collapse; width:100%; font-size:15px; }
   th, td { text-align:left; padding:6px 8px; border-bottom:1px solid #2f3b47; }
   th { color:#c2ccd6; font-weight:600; }
-  .ab { display:inline-block; min-width:2.2em; text-align:center; font-weight:700; }
-  .on { color:#ffd166; }
   label { color:#d3dbe3; font-size:15px; }
   small { color:#c2ccd6; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Which is brighter?</h1>
-  <p>A drone plays the home note. Over it you hear two versions of one scale note, <b>A</b> then <b>B</b>,
-  in random order. Pick the one that sounds <b>brighter</b>. You won't be told which is which until the end.</p>
+  <h1>How bright is this note?</h1>
+  <p>A drone plays the home note the whole time. Over it, one note plays. Rate how <b>dark or bright</b> that
+  note feels against the home note, from 1 (dark) to 7 (bright). There's no right answer and nothing to
+  compare with: just that note and home. You'll see what the notes were at the end.</p>
 
   <div class="card" id="setup">
-    <label>Trials per note pair:
-      <select id="reps"><option>2</option><option selected>4</option><option>6</option></select></label>
-    <p><small>6 note pairs, plus a few trials where A and B are the same note (to check guessing).
-    With 4 per pair, about 28 trials, 5 to 8 minutes. Use headphones or decent speakers at a moderate level.</small></p>
+    <label>Repeats:
+      <select id="reps"><option value="1">1 (24 notes, ~3 min)</option><option value="2" selected>2 (48 notes, ~6 min)</option><option value="3">3 (72 notes, ~9 min)</option></select></label>
+    <p><small>Headphones or decent speakers at a moderate level. Take your time; you can replay any note.</small></p>
     <button class="big" id="start">Start</button>
   </div>
 
   <div class="card" id="trial" hidden>
     <div id="progress"></div>
-    <p style="font-size:20px">Now playing: <span class="ab" id="nowA">A</span> <span class="ab" id="nowB">B</span></p>
-    <button id="replay">Play again</button>
-    <div>
-      <button class="big" id="pickA" disabled>A is brighter</button>
-      <button class="big" id="pickB" disabled>B is brighter</button>
-      <button id="pickSame" disabled>Same / can't tell</button>
-    </div>
-    <button id="quit">End session early</button>
+    <p id="status"></p>
+    <div id="buttons"></div>
+    <div class="scale"><span>1 = dark</span><span>4 = neither</span><span>7 = bright</span></div>
+    <p><button id="replay">Play again</button> <button id="quit">End session early</button></p>
   </div>
 
   <div class="card" id="results" hidden>
@@ -60,9 +59,10 @@
     <div id="sessionTable"></div>
     <h2 style="font-size:18px">All sessions in this browser</h2>
     <div id="allTable"></div>
-    <p><small>The ladder predicts the higher version (2 over ♭2, 3 over ♭3, ♯4 over 4, 5 over ♭5, 6 over ♭6,
-    7 over ♭7) is brighter every time. 50% means no difference heard. With few trials, single results are noisy;
-    look at the totals across days.</small></p>
+    <p><small>For each note, the average rating of its higher version minus its lower version, compared within
+    the same octave. The ladder predicts a positive difference for every note. Around 0 means no difference
+    heard. The octave row shows how much brighter the same notes felt an octave up: that's pitch height, not
+    the ladder. Single sessions are noisy; look at the totals across days.</small></p>
     <button id="again">Another session</button>
     <button id="csv">Download all results (CSV)</button>
   </div>
@@ -70,25 +70,24 @@
 </main>
 <script>
 const PAIRS = [
-  { deg: "2nd", lo: 1, hi: 2,  loName: "♭2", hiName: "2" },
-  { deg: "3rd", lo: 3, hi: 4,  loName: "♭3", hiName: "3" },
-  { deg: "4th", lo: 5, hi: 6,  loName: "4",  hiName: "♯4" },
-  { deg: "5th", lo: 6, hi: 7,  loName: "♭5", hiName: "5" },
-  { deg: "6th", lo: 8, hi: 9,  loName: "♭6", hiName: "6" },
+  { deg: "4th", lo: 5,  hi: 6,  loName: "4",  hiName: "♯4" },
   { deg: "7th", lo: 10, hi: 11, loName: "♭7", hiName: "7" },
-];
-const ROOTS = [196.0, 220.0, 246.94, 261.63, 293.66];   // G3 A3 B3 C4 D4
-const NOTE_S = 1.5, GAP_S = 0.45, KEY = "chloe-eartest";
-let ac, master, drone, trials = [], ti = 0, session, playing = false, replays = 0, shownAt = 0;
+  { deg: "3rd", lo: 3,  hi: 4,  loName: "♭3", hiName: "3" },
+  { deg: "6th", lo: 8,  hi: 9,  loName: "♭6", hiName: "6" },
+  { deg: "2nd", lo: 1,  hi: 2,  loName: "♭2", hiName: "2" },
+  { deg: "5th", lo: 6,  hi: 7,  loName: "♭5", hiName: "5" },
+];   // in ladder order: Lydian>Ionian lowers the 4th, Ionian>Mixolydian the 7th, ...
+const ROOTS = [196.0, 207.65, 220.0, 233.08, 246.94];   // G3 .. B3; the note plays up to an octave above
+const NOTE_S = 1.6, KEY = "chloe-eartest-v2";
+let ac, master, drone, trials = [], ti = 0, session, root, playing = false, replays = 0, shownAt = 0;
 const $ = id => document.getElementById(id);
 
-function tone(freq, t0, dur, gain, dest) {
-  // soft organ-like tone: harmonics 1..6 at 1/n, gentle low-pass
+function tone(freq, t0, dur, gain) {
   const g = ac.createGain(), lp = ac.createBiquadFilter();
-  lp.type = "lowpass"; lp.frequency.value = 2600; g.connect(lp); lp.connect(dest);
+  lp.type = "lowpass"; lp.frequency.value = 2600; g.connect(lp); lp.connect(master);
   g.gain.setValueAtTime(0, t0);
   g.gain.linearRampToValueAtTime(gain, t0 + 0.04);
-  g.gain.setValueAtTime(gain, t0 + dur - 0.25);
+  g.gain.setValueAtTime(gain, t0 + dur - 0.3);
   g.gain.linearRampToValueAtTime(0, t0 + dur);
   for (let n = 1; n <= 6; n++) {
     const o = ac.createOscillator(), a = ac.createGain();
@@ -96,122 +95,100 @@ function tone(freq, t0, dur, gain, dest) {
     o.connect(a); a.connect(g); o.start(t0); o.stop(t0 + dur + 0.05);
   }
 }
-
 function startDrone(freq) {
-  stopDrone();
   const g = ac.createGain(), lp = ac.createBiquadFilter();
   lp.type = "lowpass"; lp.frequency.value = 1400; g.connect(lp); lp.connect(master);
-  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(0.16, ac.currentTime + 0.8);
+  g.gain.setValueAtTime(0, ac.currentTime); g.gain.linearRampToValueAtTime(0.16, ac.currentTime + 1.0);
   const oscs = [];
   for (let n = 1; n <= 5; n++) {
     const o = ac.createOscillator(), a = ac.createGain();
     o.frequency.value = freq * n; a.gain.value = 1 / n / 2.3; o.connect(a); a.connect(g); o.start(); oscs.push(o);
   }
-  drone = { g, oscs, freq };
+  drone = { g, oscs };
 }
 function stopDrone() {
   if (!drone) return;
   const { g, oscs } = drone, t = ac.currentTime;
-  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.4);
-  oscs.forEach(o => o.stop(t + 0.45)); drone = null;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.5);
+  oscs.forEach(o => o.stop(t + 0.55)); drone = null;
 }
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-
 function buildTrials(reps) {
   const out = [];
-  for (const p of PAIRS) for (let r = 0; r < reps; r++) {
-    const loFirst = r % 2 === 0;   // balanced order, then shuffled
-    out.push({ ...p, catch: false, a: loFirst ? p.lo : p.hi, b: loFirst ? p.hi : p.lo });
+  for (const p of PAIRS) for (const ver of ["lo", "hi"]) for (const oct of [0, 1]) for (let r = 0; r < reps; r++)
+    out.push({ ...p, ver, oct, semis: p[ver] + 12 * oct });
+  // shuffle, then avoid the same note pair twice in a row where possible
+  for (let tries = 0; tries < 200; tries++) {
+    shuffle(out);
+    if (out.every((t, i) => i === 0 || t.deg !== out[i - 1].deg)) break;
   }
-  const catches = Math.max(2, Math.round(reps));   // same note twice
-  for (let i = 0; i < catches; i++) {
-    const p = PAIRS[Math.floor(Math.random() * PAIRS.length)], s = Math.random() < .5 ? p.lo : p.hi;
-    out.push({ ...p, catch: true, a: s, b: s });
-  }
-  return shuffle(out).map(t => ({ ...t, root: ROOTS[Math.floor(Math.random() * ROOTS.length)] }));
+  return out;
 }
 
-function playTrial() {
-  const t = trials[ti]; playing = true; setPick(false);
-  if (!drone || drone.freq !== t.root) startDrone(t.root);
-  const t0 = ac.currentTime + (drone && drone.freq === t.root ? 0.5 : 1.2);
-  tone(t.root * Math.pow(2, t.a / 12), t0, NOTE_S, 0.22, master);
-  tone(t.root * Math.pow(2, t.b / 12), t0 + NOTE_S + GAP_S, NOTE_S, 0.22, master);
-  const ms = s => Math.max(0, (s - ac.currentTime) * 1000);
-  setTimeout(() => { $("nowA").classList.add("on"); }, ms(t0));
-  setTimeout(() => { $("nowA").classList.remove("on"); }, ms(t0 + NOTE_S));
-  setTimeout(() => { $("nowB").classList.add("on"); }, ms(t0 + NOTE_S + GAP_S));
-  setTimeout(() => { $("nowB").classList.remove("on"); playing = false; setPick(true); shownAt = performance.now(); },
-             ms(t0 + 2 * NOTE_S + GAP_S));
+function playTrial(first) {
+  const t = trials[ti]; playing = true; setRate(false);
+  $("status").textContent = "Listen…";
+  const t0 = ac.currentTime + (first ? 2.0 : 0.8);   // first note waits for the drone to settle
+  tone(root * Math.pow(2, t.semis / 12), t0, NOTE_S, 0.22);
+  setTimeout(() => { playing = false; setRate(true); $("status").textContent = "How bright was that note?"; shownAt = performance.now(); },
+             (t0 + NOTE_S - ac.currentTime) * 1000);
 }
-function setPick(on) { ["pickA", "pickB", "pickSame", "replay"].forEach(id => $(id).disabled = !on); }
+function setRate(on) { document.querySelectorAll(".rate").forEach(b => b.disabled = !on); $("replay").disabled = !on; }
+function showTrial(first) { $("progress").textContent = `Note ${ti + 1} of ${trials.length}`; replays = 0; playTrial(first); }
 
-function showTrial() {
-  $("progress").textContent = `Trial ${ti + 1} of ${trials.length}`;
-  replays = 0; playTrial();
-}
-
-function answer(choice) {
+function answer(rating) {
   if (playing) return;
   const t = trials[ti];
-  const higherIs = t.a > t.b ? "A" : t.b > t.a ? "B" : null;
-  const rec = {
-    when: new Date().toISOString(), session, trial: ti + 1, root_hz: t.root, degree: t.deg,
-    a_semitones: t.a, b_semitones: t.b, catch: t.catch, choice, replays,
-    chose_higher: t.catch || choice === "same" ? "" : String(choice === higherIs),
-    rt_ms: Math.round(performance.now() - shownAt),
-  };
+  const rec = { when: new Date().toISOString(), session, trial: ti + 1, root_hz: root, degree: t.deg,
+                version: t.ver === "hi" ? t.hiName : t.loName, ladder: t.ver === "hi" ? "higher" : "lower",
+                octave: t.oct, semitones: t.semis, rating, replays, rt_ms: Math.round(performance.now() - shownAt) };
   const all = load(); all.push(rec); localStorage.setItem(KEY, JSON.stringify(all));
   ti++;
-  if (ti < trials.length) showTrial(); else finish();
+  if (ti < trials.length) showTrial(false); else finish();
 }
-
 function load() { try { return JSON.parse(localStorage.getItem(KEY) || "[]"); } catch { return []; } }
 
+const mean = xs => xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN;
 function table(rows) {
-  const by = {};
-  for (const r of rows) {
-    const k = r.catch ? "same-note check" : r.degree;
-    by[k] = by[k] || { n: 0, higher: 0, same: 0 };
-    by[k].n++;
-    if (r.choice === "same") by[k].same++;
-    else if (r.chose_higher === "true") by[k].higher++;
+  if (!rows.length) return "<p>No results yet.</p>";
+  let h = "<table><tr><th>Note (higher vs lower)</th><th>Ratings</th><th>Higher</th><th>Lower</th><th>Difference, same octave</th></tr>";
+  for (const p of PAIRS) {
+    const r = rows.filter(x => x.degree === p.deg);
+    const diffs = [0, 1].map(o => mean(r.filter(x => x.octave === o && x.ladder === "higher").map(x => x.rating))
+                                  - mean(r.filter(x => x.octave === o && x.ladder === "lower").map(x => x.rating)))
+                        .filter(d => !isNaN(d));
+    const d = mean(diffs);
+    const hi = mean(r.filter(x => x.ladder === "higher").map(x => x.rating)), lo = mean(r.filter(x => x.ladder === "lower").map(x => x.rating));
+    h += `<tr><td>${p.deg} (${p.hiName} vs ${p.loName})</td><td>${r.length}</td><td>${isNaN(hi) ? "—" : hi.toFixed(1)}</td>`
+       + `<td>${isNaN(lo) ? "—" : lo.toFixed(1)}</td><td><b>${isNaN(d) ? "—" : (d > 0 ? "+" : "") + d.toFixed(2)}</b></td></tr>`;
   }
-  const order = [...PAIRS.map(p => p.deg), "same-note check"];
-  let h = "<table><tr><th>Note</th><th>Trials</th><th>Higher heard as brighter</th><th>Same / can't tell</th></tr>";
-  for (const k of order) {
-    const v = by[k]; if (!v) continue;
-    const p = PAIRS.find(p => p.deg === k);
-    const label = p ? `${k} (${p.hiName} vs ${p.loName})` : k;
-    const decided = v.n - v.same;
-    const pct = k === "same-note check" ? "—" : decided ? `${Math.round(100 * v.higher / decided)}% (${v.higher} of ${decided})` : "—";
-    h += `<tr><td>${label}</td><td>${v.n}</td><td>${pct}</td><td>${v.same}</td></tr>`;
-  }
+  const up = mean(rows.filter(x => x.octave === 1).map(x => x.rating)), base = mean(rows.filter(x => x.octave === 0).map(x => x.rating));
+  h += `<tr><td>Octave up vs normal (all notes)</td><td>${rows.length}</td><td>${isNaN(up) ? "—" : up.toFixed(1)}</td><td>${isNaN(base) ? "—" : base.toFixed(1)}</td>`
+     + `<td>${isNaN(up - base) ? "—" : (up - base > 0 ? "+" : "") + (up - base).toFixed(2)}</td></tr>`;
   return h + "</table>";
 }
-
 function finish() {
   stopDrone();
   $("trial").hidden = true; $("results").hidden = false;
   const all = load();
   $("sessionTable").innerHTML = table(all.filter(r => r.session === session));
-  $("allTable").innerHTML = table(all) + `<p><small>${new Set(all.map(r => r.session)).size} session(s), ${all.length} trials.</small></p>`;
+  $("allTable").innerHTML = table(all) + `<p><small>${new Set(all.map(r => r.session)).size} session(s), ${all.length} ratings.</small></p>`;
 }
 
+$("buttons").innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<button class="rate" data-r="${n}" disabled>${n}</button>`).join("");
+document.querySelectorAll(".rate").forEach(b => b.onclick = () => answer(+b.dataset.r));
 $("start").onclick = () => {
   ac = ac || new (window.AudioContext || window.webkitAudioContext)();
   ac.resume();
   if (!master) { master = ac.createGain(); master.gain.value = 0.8; master.connect(ac.destination); }
   session = new Date().toISOString().slice(0, 16).replace("T", " ");
+  root = ROOTS[Math.floor(Math.random() * ROOTS.length)];
   trials = buildTrials(+$("reps").value); ti = 0;
   $("setup").hidden = true; $("results").hidden = true; $("trial").hidden = false;
-  showTrial();
+  startDrone(root); showTrial(true);
 };
-$("replay").onclick = () => { if (!playing) { replays++; playTrial(); } };
-$("pickA").onclick = () => answer("A");
-$("pickB").onclick = () => answer("B");
-$("pickSame").onclick = () => answer("same");
+$("replay").onclick = () => { if (!playing) { replays++; playTrial(false); } };
 $("quit").onclick = finish;
 $("again").onclick = () => { $("results").hidden = true; $("setup").hidden = false; };
 $("csv").onclick = () => {
