@@ -288,7 +288,7 @@ $("quit").onclick = finish;
 $("again").onclick = () => { $("results").hidden = true; $("setup").hidden = false; };
 $("csv").onclick = () => {
   const all = load(); if (!all.length) return;
-  const cols = Object.keys(all[0]);
+  const cols = [...new Set(all.flatMap(r => Object.keys(r)))];   // every field, even ones added in later versions
   const csv = [cols.join(","), ...all.map(r => cols.map(c => JSON.stringify(r[c] ?? "")).join(","))].join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
