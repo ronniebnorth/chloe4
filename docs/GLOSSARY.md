@@ -165,6 +165,12 @@ not a finding.
   ruminate. Garrido et al. 2017: in groups, sad music made people feel worse, inspiring music better.
   None of these study what people make when sad. *Sourced* via the deep-research notes, 2026-12-08:
   `nerve/research_notes/Home scale brightness and hardship/hardship_and_mode.md`.
+- **Third case: making for someone else lifts.** "I whistled happy tunes (while I was down) just to lift
+  mom up" (Ronnie, 2026-12-08). Making for yourself mirrors your mood; listening for yourself steers it;
+  making *for others* lifts, even against your own mood. This is probably the case that shapes a culture's
+  shared music most (songs for children, family, the group), and it may explain the laments count (see
+  Home: sorrow as not landing home): the scale stays bright for each other, and grief shows only in where
+  the song lands. *Proposed.*
 - **What it wrongly suggests:** that the two never mix. Group music-making (work songs, worship, dance) is
   making that is also meant to lift, which may be why communal music leans energetic (dance songs are faster
   and more accented than lullabies and love songs across 86 societies, Mehr et al. 2019).
