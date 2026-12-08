@@ -23,6 +23,32 @@ alone (a convention from about the 1600s on; medieval theory called Dorian simpl
 Dorian is pure neutral; "minor" describes only its third. Don't describe Dorian as minor, sad or dark.
 (Ronnie, 2026-12-06: "the fact that the world calls Dorian a minor scale is messed up... western yeah".)
 
+### Raw ear notes (informal, not yet verified)
+
+**2026-12-08, single intervals over a drone (guitar):** open low E as the drone, toggling between it and
+each fret on the same string (so the notes alternate rather than sounding together; low register; not
+blind, since Ronnie knew which fret he was playing).
+
+| Fret | Interval | Felt |
+| --- | --- | --- |
+| 1 | minor 2nd | very dark (Jaws) |
+| 2 | major 2nd | kind of neutral |
+| 3 | minor 3rd | pretty exciting and happy |
+| 4 | major 3rd | kinda weird |
+| 5 | perfect 4th | nice |
+| 6 | tritone | getting strange |
+| 7 | perfect 5th | happy |
+| 8 | minor 6th | weird, dark I guess |
+
+Ronnie expected "half step dark, whole step bright" to make a whole-plus-half step (minor 3rd) darker
+than the whole step; it sounded brighter. He felt things change past the middle of the octave.
+Readings, not decided: single intervals seem to track consonance (4th, 5th nice; minor 2nd, tritone,
+minor 6th dark or strange) more than ladder brightness, which belongs to a whole scale and shows up when
+comparing two versions of the same note (♭3 vs 3). The happy minor 3rd and weird major 3rd may come from
+a rock-guitar ear (E–G is the E minor pentatonic riff) and from low-register muddiness. Ronnie's own
+next step: notes closer together and higher up. Follow-up: the blind same-note test
+(`public/eartest.html`, https://ronniebnorth.github.io/chloe4/eartest.html).
+
 ## Decided by Ronnie (definitions, not ear facts)
 
 - **Dorian is pure neutral**, because its steps (W H W W W H W) are a palindrome: it is the mirror line of
