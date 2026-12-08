@@ -5291,9 +5291,9 @@ export default function Chloe() {
       H.i++;
       if (t < ac.currentTime - 0.05) continue;   // a slept tab: skip what's past
       const f = (st.aRefRaw ?? 440) * 2 ** (n.semi / 12), secs = n.len * HYMN_EIGHTH;
-      synthNote(ac, f / 2, 0.55, "chant", st.timbre, secs / 1.8, null, null, null, bus, t);
+      synthNote(ac, f / 2, 1.15, "chant", st.timbre, secs / 1.8, null, null, null, bus, t);   // the voices carry the hymn
       const src = ac.createBufferSource(), g = ac.createGain();
-      src.buffer = kithara(ac, f); g.gain.value = 0.5;
+      src.buffer = kithara(ac, f); g.gain.value = 0.2;   // the kithara under them
       src.connect(g); g.connect(bus); src.start(t);
       src.onended = () => { try { g.disconnect(); } catch { /* gone */ } };
     }
