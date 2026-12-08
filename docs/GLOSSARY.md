@@ -67,6 +67,17 @@ not a finding.
   uses Bilawal) and, with slow home on, with what has been playing.
 - **Status:** neutral = decided. Home = decided as relative; the per-tradition homes are design choices
   from sources.
+- **Also: why lived homes sit above neutral: boring vs peaceful** (*proposed*, 2026-12-08). Every
+  repertoire counted sits bright of Dorian (+0.65 to +1.74), none below. Ronnie: "I think it's because
+  neutral is probably boring." The palindrome leans neither way, so a song resting there has no built-in
+  colour and the least pull; a home one step off centre gives direction (a bright lean hopeful, a dark lean
+  heavy), like Berlyne's idea that moderate stimulation is liked best (from memory, not checked). But
+  "boring" and "peaceful" may be the same place seen from two sides: restless, neutral sounds boring; worn
+  out, it sounds like peace. So "boring" may explain why most cultures live a step above neutral, and
+  "peace" when one would come back down to it. Dorian is still loved as a place to visit (about 10% of
+  Irish tunes; "Scarborough Fair", "So What"). Competing explanation: the dark end is structurally harder
+  to rest on (Phrygian's half step above the root, Locrian's missing 5th). See the three-mode check in
+  `nerve/reports/Repertoire brightness count.md`.
 - **Also: sorrow as not landing home** (*computed*, 2026-12-08). In the Essen German collection, laments
   (Klage, Leid, Abschied) and dance/play songs use equally bright scales: +1.78 vs +1.81 steps from Dorian,
   by the collectors' key. But 24.9% of laments end on the 3rd of their major scale instead of the home
