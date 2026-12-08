@@ -313,6 +313,23 @@ that way in film music. That may be true, but no source was read for it.
 
 ---
 
+## Principle: Chloe is pure math; people adjust to Chloe
+
+- **Decided** (Ronnie, 2026-12-08): "let them adjust to Chloe, instead of Chloe adapting to them."
+- **The core is the math:** the numbers, the brightness ladder, and Dorian as neutral. These are exact,
+  and the order of the seven modes is checked by ear. They are Chloe's identity and its default.
+- **Home stays one optional setting** that the listener chooses. It doesn't change the math; it only
+  moves where the middle sits (home is relative).
+- **No further cultural adaptation.** Chloe doesn't add presets that guess at a listener's culture or
+  psychology, and doesn't guess on the listener's behalf.
+- **Why:** the cultural evidence is thin and shifting. Mode feelings are mostly learned, brightness isn't
+  happiness, and the four repertoires counted each lean their own way
+  (`nerve/reports/Home scale brightness and hardship.md`, `nerve/reports/Repertoire brightness count.md`).
+  If feelings are learned, people can learn Chloe's ladder, the way a number like 1709 stays the same in
+  every culture.
+- **Existing features:** the Indian home and the place-based home hint are left as they are for now; this
+  principle governs what gets added, and any change to those is a separate decision.
+
 ## How to use this
 
 1. When writing about an axis, give the measured name at least once, then use the felt word.
