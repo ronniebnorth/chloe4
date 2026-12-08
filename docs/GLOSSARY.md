@@ -239,6 +239,24 @@ that way in film music. That may be true, but no source was read for it.
   Ionian and Aeolian peoples (the Mode page ties the Aeolian harmonia to Greeks speaking the Aeolic
   dialect).
 - **Status:** the number is the name that can't drift (binary scale page).
+- **Also: the two ends of the ladder, by number, across cultures.** (Ronnie's question, 2026-12-08:
+  matched by notes, not names, because the names moved.) *Sourced* (Wikipedia, read 2026-12-08):
+  - **Brightest, 2773 (0 2 4 6 7 9 11):** Hindustani **Kalyan** thaat (raga **Yaman**, sharp 4th the only
+    altered note, first quarter of the night, "soothing and auspicious"), one of the ten basic thaats;
+    Carnatic **Kalyani** (Mechakalyani, melakarta 65). "Many Polish folksongs, including the mazurka, are
+    in the Lydian mode" (no specific piece found; some Polish music uses 0 2 4 6 7 9 10 instead, which is
+    a different scale). Medieval Lydian was 2773 on paper but more often sung as 2741.
+  - **Darkest, 1387 (0 1 3 5 6 8 10):** "almost never used in folk or popular music." The Greeks'
+    **Mixolydian** (B–B diatonic) is this scale; its invention was credited to **Sappho**, and Aristotle
+    said Mixolydian brings "more grief and anxiety." Maqam **Lami** has the same intervals. Japan's Iwato
+    (0 1 5 6 10) uses five of its notes (koto; weakly sourced). Modern: metal, Björk's "Army of Me" bassline,
+    John Kirkpatrick's "Dust to Dust" (English folk, deliberately, not traditional).
+  - **No culture found made 1387 home.** *Our reasoning, not sourced:* it's the only mode without a perfect
+    5th above the root, so the root has nothing stable to rest on. The ladder is symmetric in arithmetic
+    but not in use: the bright end has whole traditions, the dark end named modes for grief or menace.
+  - Name flips to watch: Greek Lydian = 2741 (major), Greek Mixolydian = 1387 (darkest), Greek
+    Hypolydian (F–F) = 2773 (no evidence found on how it was regarded).
+  - Shareable listening guide: https://claude.ai/artifact/PYgxMtqW5f97nyqpjNEvmd
 
 ---
 
