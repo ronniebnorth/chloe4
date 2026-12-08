@@ -166,8 +166,13 @@ export function findClosestScale(normalizedTarget, catalogue, currentPattern, co
 export const TRADITIONS = {
   western: { label: "western", homeName: "Dorian", home: up12(1709) },
   indian:  { label: "indian",  homeName: "Bilawal", home: ragaByKey("bilawal").id },
+  // Test homes at the two ends of the ladder (Ronnie, 2026-12-08): with home on the darkest
+  // scale the music can only go up; on the brightest, only down. Link-only (?home=darkest
+  // or ?home=brightest), not in the picker, and never saved as the listener's home.
+  darkest:   { label: "darkest (test)",   homeName: "Locrian", home: up12(1387), test: true },
+  brightest: { label: "brightest (test)", homeName: "Lydian",  home: up12(2773), test: true },
 };
-export const TRADITION_KEYS = Object.keys(TRADITIONS);
+export const TRADITION_KEYS = Object.keys(TRADITIONS).filter(k => !TRADITIONS[k].test);
 export const homeNorm = (key) => normalizedBrightness((TRADITIONS[key] || TRADITIONS.western).home);
 
 // Move a 0-1 brightness target so its middle (0.5, Dorian) lands on home, ends kept:

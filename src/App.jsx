@@ -4086,7 +4086,7 @@ export default function Chloe() {
     const v = new URLSearchParams(window.location.search).get("home") ?? localStorage.getItem("chloe-home");
     return TRADITIONS[v] ? v : "western";
   });
-  useEffect(() => { HOME = homeTrad; HOME_N = homeNorm(homeTrad); try { localStorage.setItem("chloe-home", homeTrad); } catch {} }, [homeTrad]);
+  useEffect(() => { HOME = homeTrad; HOME_N = homeNorm(homeTrad); if (TRADITIONS[homeTrad].test) return; try { localStorage.setItem("chloe-home", homeTrad); } catch {} }, [homeTrad]);
   // Slow home: home drifts toward what has been playing (see SLOW_HOME above)
   const [slowHome, setSlowHome] = useState(() => {
     const v = new URLSearchParams(window.location.search).get("sh") ?? localStorage.getItem("chloe-slow-home");
@@ -4878,7 +4878,7 @@ export default function Chloe() {
   const endJourney = (J, j) => {
     const timers = endTimersRef.current;
     J.ending = true;
-    const home = J.release ?? (j.home === up12(1709) && !j.survey ? TRADITIONS[HOME].home : j.home);
+    const home = J.release ?? (TRADITIONS[HOME].test || (j.home === up12(1709) && !j.survey) ? TRADITIONS[HOME].home : j.home);
     const fam = FAMILIES.find(fm => !fm.outside && fm.modes.includes(home));
     if (fam) pick(fam, fam.modes.indexOf(home), home);
     setLeadTarget(normalizedBrightness(home));
