@@ -49,6 +49,32 @@ a rock-guitar ear (E–G is the E minor pentatonic riff) and from low-register m
 next step: notes closer together and higher up. Follow-up: the blind one-note rating test (single notes over a drone, rated 1-7, octave randomized)
 (`public/eartest.html`, https://ronniebnorth.github.io/chloe4/eartest.html).
 
+**2026-12-08, blind one-note test, day 1 (PROVISIONAL).** 87 ratings in three sessions (21:21, 21:40,
+21:44 UTC). The test changed during the day: the first two used the plain tone and one home key per
+session; the last (48 ratings) used one home key per note and the long scramble. The first session had
+14 replays. Each single note over a drone, rated 1 (dark) to 7 (bright). Difference = higher version
+minus lower version, same octave, with a 95% bootstrap range:
+
+| Ladder step | Note | Difference | 95% range | Ratings |
+| --- | --- | --- | --- | --- |
+| Mixolydian → Dorian | 3 vs ♭3 | +2.75 | +0.83 to +4.42 | 13 |
+| Aeolian → Phrygian | 2 vs ♭2 | +1.73 | +0.29 to +3.11 | 18 |
+| Ionian → Mixolydian | 7 vs ♭7 | +1.25 | +0.43 to +2.20 | 13 |
+| Phrygian → Locrian | 5 vs ♭5 | +0.22 | −0.88 to +2.25 | 15 |
+| Dorian → Aeolian | 6 vs ♭6 | +0.12 | −1.40 to +1.61 | 13 |
+| Lydian → Ionian | ♯4 vs 4 | +0.02 | −1.47 to +2.00 | 15 |
+
+- The 3rd, 2nd and 7th steps showed up on single notes. The 4th, 5th and 6th have not yet: they may only
+  appear with the whole mode sounding, and both tritone notes (♯4, ♭5) may carry their own "strange"
+  quality.
+- Blind, the major 3rd rated clearly brighter than the minor 3rd (5.7 vs 3.0), the opposite of the
+  guitar fret notes above. So the fret result likely came from that context (low register, rock riff, not
+  blind).
+- An octave up rated about 1 point brighter (5.05 vs 4.07): pitch height counts too, separately from the
+  ladder.
+- Brightest single note: major 7th (6–7). Darkest: minor 2nd and the low minor 6th (about 2).
+- One day, mixed test versions, 13–18 ratings per note: not ear-verified yet. Repeat on more days.
+
 ## Decided by Ronnie (definitions, not ear facts)
 
 - **Dorian is pure neutral**, because its steps (W H W W W H W) are a palindrome: it is the mirror line of
