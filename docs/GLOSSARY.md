@@ -178,6 +178,31 @@ came from Ionian becoming home for westerners. *Proposed*, not checked against a
 Not found in the sources and left out: any claim that Dorian-style key signatures were common and later
 read as minor.
 
+**Why Lydian isn't heard as the brightest: the same Ionian-centered view, from the other end.**
+By arithmetic Lydian is the brightest mode, and Ronnie hears it as heavenly (*ear-verified*). Western
+theory usually treats it as "major with a raised 4th": an altered major scale, not the top of the ladder.
+Counted from Ionian, Lydian is the only mode above zero, so going past home reads as strange, not as
+brighter. (Ronnie's question, 2026-12-08; the link to Ionian-as-home is *proposed*.)
+
+*Sourced* (Wikipedia, read 2026-12-08):
+- The Lydian mode page says the medieval F mode was "theoretically using B♮ but in practice more commonly
+  featuring B♭", and that many theorists of the time noted this. With B♭ the F mode is the modern F major
+  scale. So in practice the brightest mode was often sung as Ionian, long before Glarean named Ionian.
+- Lydian's raised 4th makes a tritone above the root; only Lydian and Locrian have one. The tritone "was
+  frequently avoided in medieval ecclesiastical singing." The nickname *diabolus in musica* is attested
+  only from the early 1700s (Werckmeister 1702, Fux 1725). The page says there are "no known citations of
+  this term from the Middle Ages, as is commonly asserted."
+- George Russell's *Lydian Chromatic Concept of Tonal Organization* (1953) builds on Lydian because "it can
+  be built with fifths" (C G D A E B F♯) and holds that "all music is based on the tonal gravity of the
+  Lydian mode." It doesn't compare Lydian to Ionian directly.
+
+*Our reasoning, not sourced:* to ears trained on major keys, a raised 4th can sound like a pull toward the
+5th, so C Lydian can be heard as G major over a C bass. What Ronnie hears as lift, a tonal ear may hear as
+the key starting to move.
+
+Checked and not found, so left out: that Lydian is widely described as dreamy or full of wonder, or used
+that way in film music. That may be true, but no source was read for it.
+
 ## Mode names
 
 - **Measured:** the number (1709 = 0 2 3 5 7 9 10) or the step pattern.
