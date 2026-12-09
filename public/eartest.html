@@ -37,13 +37,15 @@
 <body>
 <main>
   <h1>How bright is this note?</h1>
-  <p>A drone plays the home note (a new home key for each note). Over it, a choir sings one note. Rate how <b>dark or bright</b> that
+  <p>A drone plays the home note (a new home key for each note). Over it, one note plays (choir, sine or soft tone, your choice). Rate how <b>dark or bright</b> that
   note feels against the home note, from 1 (dark) to 7 (bright). There's no right answer and nothing to
   compare with: just that note and home. You'll see what the notes were at the end.</p>
 
   <div class="card" id="setup">
     <label>Repeats:
       <select id="reps"><option value="1">1 (24 notes, ~7 min)</option><option value="2" selected>2 (48 notes, ~12 min)</option><option value="3">3 (72 notes, ~18 min)</option></select></label>
+    <label>Voice for the test note:
+      <select id="voice"><option value="choir">Choir (sampled "aahs")</option><option value="sine">Pure sine</option><option value="tone">Soft tone (a few harmonics)</option></select></label>
     <p><label><input type="checkbox" id="scramble" checked> Scramble between notes (drone fades out, a few seconds of crowded notes and a low hit,
     a pause, then the drone settles in a new home key) so you forget the last note</label></p>
     <p><small>Headphones or decent speakers at a moderate level. Take your time; you can replay any note.</small></p>
@@ -92,6 +94,16 @@ const NOTE_S = 3.0, KEY = "chloe-eartest-v2";
 let ac, master, drone, trials = [], ti = 0, session, root, playing = false, replays = 0, shownAt = 0;
 const $ = id => document.getElementById(id);
 
+// Voice toggle (Ronnie, 2026-12-08): "the choir sounds heavenly no matter what", so a choir-wide lift could
+// squash the differences. Sine = no timbre at all; tone = the old synth. Each rating logs its voice.
+function sine(freq, t0, dur, gain) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = "sine"; o.frequency.value = freq; o.connect(g); g.connect(master);
+  g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(gain, t0 + 0.08);
+  g.gain.setValueAtTime(gain, t0 + dur - 0.5); g.gain.linearRampToValueAtTime(0, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.05);
+}
+let voice = "choir";   // what this session actually plays (falls back to "tone" if the choir won't load)
 function tone(freq, t0, dur, gain) {
   const g = ac.createGain(), lp = ac.createBiquadFilter();
   lp.type = "lowpass"; lp.frequency.value = 2600; g.connect(lp); lp.connect(master);
@@ -223,7 +235,10 @@ function playTrial(first, replay) {
   lastFreq = root * Math.pow(2, t.semis / 12);
   setTimeout(() => { $("status").textContent = "Listen…"; }, Math.max(0, wait - 1.2) * 1000);
   const t0 = now + wait;
-  if (choir) choirNote(t.semis, t0, NOTE_S); else tone(root * Math.pow(2, t.semis / 12), t0, NOTE_S, 0.22);
+  const f = root * Math.pow(2, t.semis / 12);
+  if (voice === "choir") choirNote(t.semis, t0, NOTE_S);
+  else if (voice === "sine") sine(f, t0, NOTE_S, 0.3);
+  else tone(f, t0, NOTE_S, 0.22);
   setTimeout(() => { playing = false; setRate(true); $("status").textContent = "How bright was that note?"; shownAt = performance.now(); },
              (t0 + NOTE_S - ac.currentTime) * 1000);
 }
@@ -235,7 +250,7 @@ function answer(rating) {
   const t = trials[ti];
   const rec = { when: new Date().toISOString(), session, trial: ti + 1, root_hz: root, degree: t.deg,
                 version: t.ver === "hi" ? t.hiName : t.loName, ladder: t.ver === "hi" ? "higher" : "lower",
-                octave: t.oct, semitones: t.semis, rating, replays, scramble: $("scramble").checked, voice: choir ? "choir" : "tone", rt_ms: Math.round(performance.now() - shownAt) };
+                octave: t.oct, semitones: t.semis, rating, replays, scramble: $("scramble").checked, voice, rt_ms: Math.round(performance.now() - shownAt) };
   const all = load(); all.push(rec); localStorage.setItem(KEY, JSON.stringify(all));
   ti++;
   if (ti < trials.length) showTrial(false); else finish();
@@ -266,9 +281,12 @@ function finish() {
   $("trial").hidden = true; $("results").hidden = false;
   const all = load();
   $("sessionTable").innerHTML = table(all.filter(r => r.session === session));
-  $("allTable").innerHTML = table(all) + `<p><small>${new Set(all.map(r => r.session)).size} session(s), ${all.length} ratings.</small></p>`;
+  const voices = [...new Set(all.map(r => r.voice || "choir"))];
+  $("allTable").innerHTML = table(all) + `<p><small>${new Set(all.map(r => r.session)).size} session(s), ${all.length} ratings.</small></p>`
+    + (voices.length > 1 ? voices.map(v => `<h3>Voice: ${v}</h3>` + table(all.filter(r => (r.voice || "choir") === v))).join("") : "");
 }
 
+$("voice").value = localStorage.getItem(KEY + "-voice") || "choir";
 $("buttons").innerHTML = [1, 2, 3, 4, 5, 6, 7].map(n => `<button class="rate" data-r="${n}" disabled>${n}</button>`).join("");
 document.querySelectorAll(".rate").forEach(b => b.onclick = () => answer(+b.dataset.r));
 $("start").onclick = async () => {
@@ -278,9 +296,13 @@ $("start").onclick = async () => {
   session = new Date().toISOString().slice(0, 16).replace("T", " ");
   trials = buildTrials(+$("reps").value); ti = 0;
   $("setup").hidden = true; $("results").hidden = true; $("trial").hidden = false;
-  $("progress").textContent = ""; $("status").textContent = "Loading the choir…"; setRate(false);
-  try { if (!choir) choir = await loadChoir(55, 59 + 24); }
-  catch (e) { $("status").textContent = "Couldn't load the choir; using a plain tone instead."; await new Promise(r => setTimeout(r, 1500)); }
+  voice = $("voice").value; localStorage.setItem(KEY + "-voice", voice);
+  $("progress").textContent = ""; setRate(false);
+  if (voice === "choir") {
+    $("status").textContent = "Loading the choir…";
+    try { if (!choir) choir = await loadChoir(55, 59 + 24); }
+    catch (e) { voice = "tone"; $("status").textContent = "Couldn't load the choir; using the soft tone instead."; await new Promise(r => setTimeout(r, 1500)); }
+  }
   showTrial(true);
 };
 $("replay").onclick = () => { if (!playing) { replays++; playTrial(false, true); } };
