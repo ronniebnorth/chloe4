@@ -37,19 +37,31 @@ const STOP = new Set(["p", "b", "t", "d", "k", "g", "ç", "c"]);
 const VOICELESS = new Set(["p", "t", "k", "ç"]);
 
 /* The dialogue: two people calling across a valley, A on the left, B on the right.
+   `words` is the word-by-word breakdown, suffixes split with hyphens (Turkish builds a word
+   from a root and suffixes in order: gel-iyor-um = come · -ing · I).
    `w` is the line for the whistle: lowercase, a ´ after the stressed vowel (stress here
    is approximate: Turkish words mostly stress the last syllable, with exceptions). */
 export const WHISTLE_LINES = [
-  { who: 0, tr: "Hasan! Neredesin?", en: "Hasan! Where are you?", w: "ha´san, ne´redesin" },
-  { who: 1, tr: "Fındık bahçesindeyim!", en: "I'm in the hazelnut orchard!", w: "fındı´k bahçesi´ndeyim" },
-  { who: 0, tr: "Çay hazır, gel!", en: "Tea's ready, come!", w: "çay hazı´r, ge´l" },
-  { who: 1, tr: "Geliyorum, bekle!", en: "I'm coming, wait!", w: "geli´yorum, be´kle" },
-  { who: 0, tr: "İnekler nerede?", en: "Where are the cows?", w: "inekle´r ne´rede" },
-  { who: 1, tr: "Derenin yanında.", en: "By the stream.", w: "dereni´n yanında´" },
-  { who: 0, tr: "Kolay gelsin!", en: "May your work go easy!", w: "kola´y ge´lsin" },
-  { who: 1, tr: "Sağ ol!", en: "Thanks!", w: "sa´ğ ol" },
-  { who: 0, tr: "Akşam yemeği hazır.", en: "Dinner's ready.", w: "akşa´m yemeği´ hazı´r" },
-  { who: 1, tr: "Tamam, eve dönüyorum.", en: "OK, I'm heading home.", w: "tama´m, eve´ dönü´yorum" },
+  { who: 0, tr: "Hasan! Neredesin?", en: "Hasan! Where are you?", w: "ha´san, ne´redesin",
+    words: [["Hasan", "Hasan (a name)"], ["Nerede-sin", "where · you are"]] },
+  { who: 1, tr: "Fındık bahçesindeyim!", en: "I'm in the hazelnut orchard!", w: "fındı´k bahçesi´ndeyim",
+    words: [["Fındık", "hazelnut"], ["Bahçe-si-nde-yim", "garden · its · in · I am"]] },
+  { who: 0, tr: "Çay hazır, gel!", en: "Tea's ready, come!", w: "çay hazı´r, ge´l",
+    words: [["Çay", "tea"], ["hazır", "ready"], ["gel", "come"]] },
+  { who: 1, tr: "Geliyorum, bekle!", en: "I'm coming, wait!", w: "geli´yorum, be´kle",
+    words: [["Gel-iyor-um", "come · -ing · I"], ["bekle", "wait"]] },
+  { who: 0, tr: "İnekler nerede?", en: "Where are the cows?", w: "inekle´r ne´rede",
+    words: [["İnek-ler", "cow · -s"], ["nerede", "where"]] },
+  { who: 1, tr: "Derenin yanında.", en: "By the stream.", w: "dereni´n yanında´",
+    words: [["Dere-nin", "stream · of"], ["Yan-ı-nda", "side · its · at (beside)"]] },
+  { who: 0, tr: "Kolay gelsin!", en: "May your work go easy!", w: "kola´y ge´lsin",
+    words: [["Kolay", "easy"], ["Gel-sin", "come · may it"]] },
+  { who: 1, tr: "Sağ ol!", en: "Thanks!", w: "sa´ğ ol",
+    words: [["Sağ", "healthy, alive"], ["ol", "be"]] },
+  { who: 0, tr: "Akşam yemeği hazır.", en: "Dinner's ready.", w: "akşa´m yemeği´ hazı´r",
+    words: [["Akşam", "evening"], ["Yemeğ-i", "meal · its"], ["hazır", "ready"]] },
+  { who: 1, tr: "Tamam, eve dönüyorum.", en: "OK, I'm heading home.", w: "tama´m, eve´ dönü´yorum",
+    words: [["Tamam", "OK"], ["Ev-e", "home · to"], ["Dön-üyor-um", "turn back · -ing · I"]] },
 ];
 
 const V_MS = 200, C_MS = 70, GAP_MS = 55, COMMA_MS = 300;
