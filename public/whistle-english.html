@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whistled English: a course</title>
+<!-- 2026-12-20 · Ronnie · written with Claude Code (Claude Opus 5.5)
+     Learn to whistle English the way whistled languages work (Turkish in Kuşköy, Spanish on La
+     Gomera, Greek in Antia): each vowel becomes a pitch, consonants become slides, breaks and thin
+     spots. English has no whistling tradition, so this is an experiment built on their rules.
+
+     Sourced: whistled vowels in non-tonal languages follow the spoken vowel's formants, mostly the
+     second (Meyer 2005, 2008); stops are silent breaks and consonants are modulations shaped by the
+     neighbouring vowels (Meyer; Özaydın 2018); vowels last longer than spoken, the last of a phrase
+     longest (Meyer). Vowel targets come from the second formants of American English vowels
+     measured by Peterson and Barney (1952, men), scaled into the whistle band 1500-2650 Hz.
+     Chloe's own: the consonant shapes, the timing, the scaling into your range, the practice score.
+     Pronunciations: CMU Pronouncing Dictionary. Voice: Piper, LJSpeech (public domain).
+     Progress stays in this browser. The microphone is only listened to here; nothing is sent. -->
+<style>
+  body { background:#101418; color:#e8edf2; font:16px/1.45 system-ui, sans-serif; margin:0; padding:20px; }
+  main { max-width:720px; margin:0 auto; }
+  h1 { font-size:24px; margin:0 0 4px; } h2 { font-size:19px; margin:18px 0 6px; } h3 { font-size:16px; margin:0 0 6px; }
+  p { color:#d3dbe3; margin:6px 0; }
+  .sub { color:#aab6c2; font-size:14px; }
+  .card { background:#1a2129; border:1px solid #2f3b47; border-radius:10px; padding:16px; margin:14px 0; }
+  button { font:inherit; color:#e8edf2; background:#24303c; border:2px solid #4a90c8; border-radius:8px;
+           padding:10px 14px; margin:4px 6px 4px 0; cursor:pointer; }
+  button:disabled { opacity:.45; cursor:default; }
+  button.alt { border-color:#3a4754; }
+  button.done { border-color:#5fbf7a; }
+  button.go { border-color:#e0a050; }
+  .lessons { display:flex; flex-wrap:wrap; gap:4px; }
+  .big { font-size:34px; margin:4px 0; }
+  .hint { color:#c2ccd6; font-size:14px; }
+  canvas { width:100%; height:200px; background:#0c1014; border:1px solid #2f3b47; border-radius:8px; display:block; margin:10px 0; }
+  .row { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+  .chip { padding:6px 10px; font-size:14px; }
+  .chip.cur { border-color:#e0a050; }
+  .ok { color:#7fd69a; } .bad { color:#f08a80; } .warn { color:#e0c070; }
+  #status { min-height:1.5em; font-size:17px; }
+  .ladder { display:grid; grid-template-columns: 70px 1fr; gap:2px 10px; font-size:14px; margin-top:8px; }
+  .ladder .on { color:#e0a050; font-weight:700; }
+  .legend { font-size:13px; color:#aab6c2; }
+  .legend b.m { color:#8fa3b8; } .legend b.u { color:#e0a050; }
+  a { color:#7fb8e8; }
+</style>
+</head>
+<body>
+<main>
+<h1>Whistled English</h1>
+<p class="sub">Learn to whistle words the way whistled languages do: each vowel is a pitch, consonants are slides and breaks.
+Go at your own pace; your progress stays in this browser.</p>
+<div id="app"></div>
+<p class="sub" style="margin-top:30px">An experiment: English has no whistling tradition, so this borrows the rules of whistled Turkish,
+Spanish and Greek (Julien Meyer's research) and the measured vowel formants of American English (Peterson and Barney, 1952).
+The microphone is only listened to in this page. Voice: Piper / LJ Speech (public domain). Pronunciations: CMU Pronouncing Dictionary.
+<a href="./">Chloe</a> · 2026-12-20 · Ronnie · written with Claude Code (Claude Opus 5.5)</p>
+</main>
+<script>
+"use strict";
+const BASE = "whistle-english/";
+const $ = (h) => { const t = document.createElement("template"); t.innerHTML = h.trim(); return t.content.firstElementChild; };
+const app = document.getElementById("app");
+let DATA = null;
+const KEY = "chloe-whistle-en-v1";
+const S = Object.assign({ range: null, done: {}, best: {} }, JSON.parse(localStorage.getItem(KEY) || "{}"));
+const save = () => localStorage.setItem(KEY, JSON.stringify(S));
+
+// ------------------------------------------------------------------ the vowels
+// Second formant (Hz), American English men, Peterson & Barney 1952; diphthongs as [start, end]
+const F2 = { IY: 2290, IH: 1990, EH: 1840, AE: 1720, ER: 1350, AH: 1190, AA: 1090, UH: 1020, UW: 870, AO: 840,
+             EY: [2000, 2250], AY: [1090, 1990], AW: [1300, 950], OW: [1000, 870], OY: [840, 1990] };
+const F2_SCHWA = 1500;   // an unstressed "uh" sits mid-mouth
+const NAME = { IY: "ee", IH: "ih", EH: "eh", AE: "a (cat)", ER: "er", AH: "uh", AA: "ah", UH: "oo (book)", UW: "oo (boot)", AO: "aw",
+               EY: "ay", AY: "eye", AW: "ow", OW: "oh", OY: "oy" };
+const LADDER = ["IY", "IH", "EH", "AE", "ER", "AH", "AA", "UH", "UW", "AO"];
+const LADDER_WORD = { IY: "heed", IH: "hid", EH: "head", AE: "had", ER: "heard", AH: "hud", AA: "hot", UH: "hood", UW: "who'd", AO: "hawk" };
+const toW = (f2) => 1500 + (f2 - 840) / 1450 * 1150;   // into the whistle band: aw 1500 Hz … ee 2650 Hz
+const FUNC = new Set(["are", "is", "the", "in", "a", "to", "of", "and"]);   // little words, unstressed in a phrase
+
+const LABIAL = new Set(["P", "B", "M", "F", "V"]);
+const TIP = new Set(["T", "D", "N", "S", "Z", "TH", "DH", "SH", "ZH", "CH", "JH"]);
+const VELAR = new Set(["K", "G", "NG"]);
+const STOP = new Set(["P", "B", "T", "D", "K", "G", "CH", "JH"]);
+const VOICELESS = new Set(["P", "T", "K", "CH"]);
+const FRIC = new Set(["S", "Z", "SH", "ZH", "F", "V", "TH", "DH"]);
+const NASAL = new Set(["M", "N", "NG"]);
+
+/* Phonemes (words of ARPAbet) → points [ms, Hz, amp] in the model band, then sampled every 5 ms. */
+function track(words) {
+  const seg = [];
+  words.forEach((w, wi) => {
+    const text = (curItem?.text || "").split(" ")[wi] || "";
+    const weak = words.length > 1 && wi < words.length - 1 && FUNC.has(text.toLowerCase());
+    if (wi) seg.push({ k: "word" });
+    for (const p of w) {
+      const m = p.match(/^([A-Z]+)(\d)?$/), ph = m[1], st = m[2];
+      if (st !== undefined) {
+        const stress = st !== "0" && !weak;
+        let f = F2[ph];
+        if (!stress && ph === "AH") f = F2_SCHWA;
+        const [a, b] = Array.isArray(f) ? f : [f, f];
+        seg.push({ k: "v", ph, a: toW(a), b: toW(b), stress, diph: Array.isArray(f) });
+      } else seg.push({ k: "c", ph });
+    }
+  });
+  const lastV = seg.map(x => x.k).lastIndexOf("v");
+  if (lastV >= 0) seg[lastV].final = true;
+  const near = (i) => { for (let j = i + 1; j < seg.length; j++) if (seg[j].k === "v") return seg[j];
+                        for (let j = i - 1; j >= 0; j--) if (seg[j].k === "v") return seg[j]; return { a: 2000, b: 2000 }; };
+  const pts = []; let t = 0, hz = seg.find(x => x.k === "v")?.a ?? 2000;
+  const P = (f, a) => pts.push([t, f, a]);
+  seg.forEach((x, i) => {
+    if (x.k === "v") {
+      let ms = (x.stress ? 230 : 120) * (x.diph ? 1.3 : 1) * (x.final ? 1.6 : 1);
+      const f0 = x.a + (x.stress ? 60 : 0), f1 = x.b + (x.stress ? 60 : 0);
+      P(hz, 1); t += 35; P(f0, 1);
+      if (x.diph) { t += ms * 0.35; P(f0, 1); t += ms * 0.5; P(f1, 1); t += ms * 0.15 - 35; P(f1, 1); }
+      else { t += ms - 35; P(f1, 1); }
+      if (x.final) { t += 60; P(f1 - 100, 0.5); }
+      hz = f1;
+    } else if (x.k === "c") {
+      const v = near(i), c = x.ph, front = v.a > 2150;
+      const loc = LABIAL.has(c) ? Math.min(hz, v.a) - 250 : c === "W" ? 1450 : c === "Y" ? 2700 : c === "L" ? 1650 : c === "R" ? 1800
+        : TIP.has(c) ? 2250 : VELAR.has(c) ? v.a + (front ? 150 : -150) : hz;
+      if (STOP.has(c)) {
+        P(hz, 1); t += 12; P(loc, 0); t += VOICELESS.has(c) ? 60 : 35; P(loc, 0); t += 12; P(loc, 0.9); hz = loc;
+      } else if (c === "HH") { P(hz, 0.5); t += 50; P(hz, 0.4); }
+      else {
+        const a = FRIC.has(c) ? 0.35 : NASAL.has(c) ? 0.55 : 0.85, ms = FRIC.has(c) ? 90 : 70;
+        P(hz, 1); t += ms / 2; P(loc, a); t += ms / 2; P(loc, a); hz = loc;
+      }
+    } else { P(hz, 1); t += 25; P(hz, 0.7); }
+  });
+  t += 40; P(hz, 0);
+  const n = Math.ceil(t / 5) + 1, f = new Float32Array(n), a = new Float32Array(n);
+  let j = 0;
+  for (let k = 0; k < n; k++) {
+    const ms = k * 5;
+    while (j < pts.length - 2 && pts[j + 1][0] <= ms) j++;
+    const [t0, f0, a0] = pts[j], [t1, f1, a1] = pts[Math.min(j + 1, pts.length - 1)];
+    const u = t1 > t0 ? Math.min(1, Math.max(0, (ms - t0) / (t1 - t0))) : 1;
+    f[k] = f0 + (f1 - f0) * u; a[k] = a0 + (a1 - a0) * u;
+  }
+  a[0] = 0; a[n - 1] = 0;
+  return { f, a, secs: (n - 1) / 200 };
+}
+// The model band (1500-2650 Hz) mapped into your range, on a log scale
+function rng() { return S.range || { lo: 1100, hi: 2500 }; }
+function toYou(hz) {
+  const { lo, hi } = rng(), L = Math.log(lo * 1.08), H = Math.log(hi * 0.94);
+  const u = (Math.log(hz) - Math.log(1400)) / (Math.log(2750) - Math.log(1400));
+  return Math.exp(L + u * (H - L));
+}
+
+// ------------------------------------------------------------------ sound
+let ac = null;
+const ctx = () => { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); return ac; };
+function playTrack(tr, gain = 0.25) {
+  const a = ctx(), t = a.currentTime + 0.08, f = tr.f.map(toYou);
+  const o = a.createOscillator(), g = a.createGain(), lfo = a.createOscillator(), lg = a.createGain();
+  lfo.frequency.value = 5.2; lg.gain.value = 8; lfo.connect(lg); lg.connect(o.frequency);
+  o.frequency.setValueAtTime(f[0], t); o.frequency.setValueCurveAtTime(f, t, tr.secs);
+  g.gain.setValueAtTime(0, t); g.gain.setValueCurveAtTime(tr.a.map(x => x * gain), t, tr.secs);
+  const len = Math.ceil((tr.secs + 0.1) * a.sampleRate), nb = a.createBuffer(1, len, a.sampleRate), d = nb.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const ns = a.createBufferSource(), bp = a.createBiquadFilter(), ng = a.createGain();
+  ns.buffer = nb; bp.type = "bandpass"; bp.Q.value = 18;
+  bp.frequency.setValueAtTime(f[0], t); bp.frequency.setValueCurveAtTime(f, t, tr.secs);
+  ng.gain.setValueAtTime(0, t); ng.gain.setValueCurveAtTime(tr.a.map(x => x * gain * 0.3), t, tr.secs);
+  ns.connect(bp); bp.connect(ng); ng.connect(a.destination); o.connect(g); g.connect(a.destination);
+  o.start(t); lfo.start(t); ns.start(t); o.stop(t + tr.secs + 0.05); lfo.stop(t + tr.secs + 0.05); ns.stop(t + tr.secs + 0.05);
+  return new Promise(r => setTimeout(r, (tr.secs + 0.15) * 1000));
+}
+const clipCache = new Map();
+async function say(item) {
+  const a = ctx(), url = BASE + item.audio;
+  if (!clipCache.has(url)) clipCache.set(url, fetch(url).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)));
+  const buf = await clipCache.get(url), s = a.createBufferSource(); s.buffer = buf; s.connect(a.destination); s.start();
+  return new Promise(r => setTimeout(r, buf.duration * 1000 + 100));
+}
+function tone(hzFrom, hzTo, secs) {   // a plain target tone for the drills
+  const a = ctx(), t = a.currentTime + 0.05, o = a.createOscillator(), g = a.createGain();
+  o.frequency.setValueAtTime(hzFrom, t); o.frequency.exponentialRampToValueAtTime(hzTo, t + secs);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.18, t + 0.05); g.gain.setValueAtTime(0.18, t + secs - 0.08); g.gain.linearRampToValueAtTime(0, t + secs);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + secs + 0.05);
+  return new Promise(r => setTimeout(r, secs * 1000 + 100));
+}
+
+// ------------------------------------------------------------------ the microphone
+// A whistle is nearly a pure tone, so its pitch is simply the strongest frequency between 400 and
+// 5000 Hz, when it stands well above the rest. Read about 60 times a second.
+let mic = null;
+async function getMic() {
+  if (mic) return mic;
+  const a = ctx(), stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+  const src = a.createMediaStreamSource(stream), an = a.createAnalyser();
+  an.fftSize = 4096; an.smoothingTimeConstant = 0; src.connect(an);
+  mic = { an, buf: new Float32Array(an.frequencyBinCount) };
+  return mic;
+}
+function readPitch() {
+  const { an, buf } = mic, a = ctx(), bin = a.sampleRate / an.fftSize;
+  an.getFloatFrequencyData(buf);
+  const lo = Math.floor(400 / bin), hi = Math.min(buf.length - 2, Math.ceil(5000 / bin));
+  let k = lo, sum = 0;
+  for (let i = lo; i <= hi; i++) { if (buf[i] > buf[k]) k = i; sum += 10 ** (buf[i] / 20); }
+  const peak = 10 ** (buf[k] / 20), mean = sum / (hi - lo + 1);
+  if (buf[k] < -72 || peak < mean * 9) return null;
+  const y0 = buf[k - 1], y1 = buf[k], y2 = buf[k + 1], d = (y0 - y2) / (2 * (y0 - 2 * y1 + y2) || 1);
+  return (k + Math.max(-0.5, Math.min(0.5, d))) * bin;
+}
+// Record pitch for secs; onFrame(t, hz) for drawing; resolves to [[t, hz|null], ...]
+async function capture(secs, onFrame) {
+  await getMic();
+  const out = [], t0 = performance.now();
+  return new Promise(res => {
+    const step = () => {
+      const t = (performance.now() - t0) / 1000;
+      if (t > secs) { res(out); return; }
+      const hz = readPitch(); out.push([t, hz]); onFrame?.(t, hz);
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+const med = (xs) => { const s = [...xs].sort((a, b) => a - b); return s.length ? s[s.length >> 1] : null; };
+// Clean a take: a lone reading off by more than 3 semitones from both neighbours is dropped
+function clean(take) {
+  return take.map(([t, h], i) => {
+    if (h === null) return [t, null];
+    const p = take[i - 1]?.[1], n = take[i + 1]?.[1], st = (x) => x ? Math.abs(12 * Math.log2(h / x)) : 99;
+    return st(p) > 3 && st(n) > 3 ? [t, null] : [t, h];
+  });
+}
+
+/* How alike two pitch shapes are (0-100): each in semitones around its own median, each trimmed
+   to where there's sound and stretched to 60 points, then lined up by dynamic time warping. */
+function shapeScore(model, take) {
+  const prep = (pairs) => {
+    const v = pairs.filter(p => p[1]);
+    if (v.length < 6) return null;
+    const t0 = v[0][0], t1 = v.at(-1)[0], m = med(v.map(p => p[1]));
+    const out = [];
+    for (let k = 0; k < 60; k++) {
+      const tt = t0 + (t1 - t0) * k / 59;
+      let best = v[0]; for (const p of v) if (Math.abs(p[0] - tt) < Math.abs(best[0] - tt)) best = p;
+      out.push(12 * Math.log2(best[1] / m));
+    }
+    return out;
+  };
+  const A = prep(model), B = prep(take);
+  if (!A || !B) return null;
+  const N = 60, W = 12, D = Array.from({ length: N + 1 }, () => new Float64Array(N + 1).fill(Infinity));
+  D[0][0] = 0;
+  for (let i = 1; i <= N; i++) for (let j = Math.max(1, i - W); j <= Math.min(N, i + W); j++)
+    D[i][j] = Math.abs(A[i - 1] - B[j - 1]) + Math.min(D[i - 1][j], D[i][j - 1], D[i - 1][j - 1]);
+  const avg = D[N][N] / N;   // average semitones apart
+  return Math.round(Math.max(0, Math.min(100, 100 - avg * 22)));
+}
+
+// ------------------------------------------------------------------ drawing
+function plot(cv, model, take, extra) {
+  const g = cv.getContext("2d"), W = cv.width = cv.clientWidth * devicePixelRatio, H = cv.height = cv.clientHeight * devicePixelRatio;
+  g.clearRect(0, 0, W, H);
+  const { lo, hi } = rng(), L = Math.log(lo / 1.25), Hh = Math.log(hi * 1.25);
+  const span = Math.max(model?.at(-1)?.[0] ?? 0, take?.at(-1)?.[0] ?? 0, extra?.secs ?? 0, 1);
+  const X = (t) => 10 + (W - 20) * t / span, Y = (hz) => H - 8 - (H - 16) * (Math.log(hz) - L) / (Hh - L);
+  g.strokeStyle = "#26313c"; g.lineWidth = 1;
+  for (const hz of [lo, hi]) { g.beginPath(); g.moveTo(0, Y(hz)); g.lineTo(W, Y(hz)); g.stroke(); }
+  const line = (pairs, col, w) => {
+    g.strokeStyle = col; g.lineWidth = w * devicePixelRatio; g.beginPath(); let on = false;
+    for (const [t, hz] of pairs) { if (!hz) { on = false; continue; } on ? g.lineTo(X(t), Y(hz)) : g.moveTo(X(t), Y(hz)); on = true; }
+    g.stroke();
+  };
+  if (model) line(model, "#8fa3b8", 3);
+  if (take) line(take, "#e0a050", 2.5);
+  if (extra?.dot) { g.fillStyle = "#e0a050"; g.beginPath(); g.arc(X(extra.dot[0]), Y(extra.dot[1]), 5 * devicePixelRatio, 0, 7); g.fill(); }
+}
+const modelPairs = (tr) => { const out = []; for (let k = 0; k < tr.f.length; k += 2) out.push([k / 200, tr.a[k] > 0.3 ? toYou(tr.f[k]) : null]); return out; };
+
+// ------------------------------------------------------------------ views
+let curItem = null;
+const lessonKey = (u, l) => `${u}.${l}`;
+function showMap() {
+  curItem = null;
+  app.innerHTML = "";
+  const next = (() => { for (let u = 0; u < DATA.course.length; u++) for (let l = 0; l < DATA.course[u].lessons.length; l++) if (!S.done[lessonKey(u, l)]) return [u, l]; return null; })();
+  const top = $(`<div class="card"><h3>${next ? "Pick up where you left off" : "Course finished! Revisit any lesson."}</h3>
+    <p class="sub">${S.range ? `Your range: ${Math.round(S.range.lo)} to ${Math.round(S.range.hi)} Hz.` : "Start with unit 1: it finds your whistling range."}</p></div>`);
+  if (next) { const b = $(`<button class="go">continue: ${DATA.course[next[0]].lessons[next[1]].title}</button>`); b.onclick = () => openLesson(...next); top.append(b); }
+  app.append(top);
+  DATA.course.forEach((u, ui) => {
+    const c = $(`<div class="card"><h3>${ui + 1}. ${u.title}</h3><p class="sub">${u.intro}</p><div class="lessons"></div></div>`);
+    u.lessons.forEach((l, li) => {
+      const k = lessonKey(ui, li), b = $(`<button class="${S.done[k] ? "done" : "alt"}">${S.done[k] ? "✓ " : ""}${l.title}${S.best[k] !== undefined ? ` · ${S.best[k]}` : ""}</button>`);
+      b.onclick = () => openLesson(ui, li); c.querySelector(".lessons").append(b);
+    });
+    app.append(c);
+  });
+}
+function header(ui, li) {
+  const u = DATA.course[ui], l = u.lessons[li];
+  const h = $(`<div><div class="row"><button class="alt chip">◀ course</button><span class="sub">Unit ${ui + 1}: ${u.title}</span></div><h2>${l.title}</h2>${l.intro ? `<p>${l.intro}</p>` : ""}</div>`);
+  h.querySelector("button").onclick = showMap;
+  return h;
+}
+function finish(ui, li, score) {
+  const k = lessonKey(ui, li); S.done[k] = true;
+  if (score !== undefined) S.best[k] = Math.max(S.best[k] ?? 0, score);
+  save();
+}
+function openLesson(ui, li) {
+  window.scrollTo(0, 0);
+  const l = DATA.course[ui].lessons[li];
+  app.innerHTML = ""; app.append(header(ui, li));
+  if (l.kind === "drill") drill(ui, li, l.drill); else words(ui, li);
+}
+const status = (el, html, cls = "") => { el.className = cls; el.innerHTML = html; };
+
+// Unit 1 drills
+function drill(ui, li, kind) {
+  const card = $(`<div class="card"><canvas></canvas><div class="row"></div><div id="status"></div>
+    <p class="legend">your whistle: <b class="u">orange</b>${kind === "slide" ? ' · the target: <b class="m">grey</b>' : ""}</p></div>`);
+  const cv = card.querySelector("canvas"), row = card.querySelector(".row"), st = card.querySelector("#status");
+  app.append(card);
+  const mk = (label, fn, cls = "") => { const b = $(`<button class="${cls}">${label}</button>`); b.onclick = async () => { row.querySelectorAll("button").forEach(x => x.disabled = true); try { await fn(); } catch (e) { status(st, "Microphone not available: " + e.message, "bad"); } row.querySelectorAll("button").forEach(x => x.disabled = false); }; row.append(b); };
+  const live = (take) => (t, hz) => { take.push([t, hz]); plot(cv, null, take, { secs: 4, dot: hz ? [t, hz] : null }); };
+  if (kind === "steady") {
+    mk("🎤 whistle and hold (4 s)", async () => {
+      status(st, "Whistling… hold it steady."); const take = []; await capture(4, live(take));
+      const v = clean(take).filter(p => p[1]);
+      if (v.length < 40) { status(st, "I didn't hear much whistle. Try closer to the mic, or a bit louder.", "warn"); return; }
+      const m = med(v.map(p => p[1])), sd = Math.sqrt(v.reduce((s, p) => s + (12 * Math.log2(p[1] / m)) ** 2, 0) / v.length);
+      const score = Math.round(Math.max(0, Math.min(100, 100 - sd * 60)));
+      status(st, `Your note: about ${Math.round(m)} Hz. Steadiness ${score}/100 (it wandered ${sd.toFixed(2)} semitones on average). ${score >= 70 ? "Nice and steady." : "Try relaxing your lips and keeping the air even."}`, score >= 70 ? "ok" : "warn");
+      finish(ui, li, score);
+    }, "go");
+  } else if (kind === "range") {
+    const show = () => status(st, S.range ? `Your range: ${Math.round(S.range.lo)} Hz to ${Math.round(S.range.hi)} Hz (${(12 * Math.log2(S.range.hi / S.range.lo)).toFixed(1)} semitones). Everything from here plays inside it.` : "Not measured yet: lessons use 1100 to 2500 Hz until you do.", S.range ? "ok" : "");
+    const grab = async (which) => {
+      status(st, `Whistle your ${which} comfortable note and hold it…`); const take = []; await capture(3, live(take));
+      const v = clean(take).filter(p => p[1]).map(p => p[1]);
+      if (v.length < 30) { status(st, "I didn't hear enough whistle; try again.", "warn"); return null; }
+      return med(v);
+    };
+    mk("🎤 my lowest note", async () => { const hz = await grab("lowest"); if (hz) { S.range = { lo: hz, hi: Math.max(S.range?.hi ?? 2500, hz * 1.4) }; save(); show(); } });
+    mk("🎤 my highest note", async () => { const hz = await grab("highest"); if (hz) { S.range = { lo: Math.min(S.range?.lo ?? 1100, hz / 1.4), hi: hz }; save(); show(); if (S.range.lo && S.range.hi) finish(ui, li); } }, "go");
+    show();
+  } else if (kind === "slide") {
+    const { lo, hi } = rng(), a = lo * 1.12, b = hi * 0.9;
+    const target = []; for (let t = 0; t <= 4; t += 0.05) target.push([t, t < 2 ? a * (b / a) ** (t / 2) : b * (a / b) ** ((t - 2) / 2)]);
+    plot(cv, target, null);
+    mk("🔊 hear the slide", () => tone(a, b, 2).then(() => tone(b, a, 2)));
+    mk("🎤 follow it (4 s)", async () => {
+      status(st, "Slide up… and back down."); const take = [];
+      await capture(4, (t, hz) => { take.push([t, hz]); plot(cv, target, take, { dot: hz ? [t, hz] : null }); });
+      const score = shapeScore(target, clean(take));
+      if (score === null) { status(st, "I didn't hear enough whistle; try again.", "warn"); return; }
+      status(st, `Shape match ${score}/100. ${score >= 65 ? "That's the move whistled speech is made of." : "Go slower and smoother; it's the shape that counts, not hitting exact notes."}`, score >= 65 ? "ok" : "warn");
+      finish(ui, li, score);
+    }, "go");
+  }
+}
+
+// Word lessons: hear it, whistle it, try it; then a quiz
+function words(ui, li) {
+  const l = DATA.course[ui].lessons[li], items = l.items.map(t => DATA.items[t]);
+  let i = 0;
+  const card = $(`<div class="card">
+    <div class="row" id="chips"></div>
+    <div class="big" id="word"></div><div class="hint" id="hint"></div>
+    <canvas></canvas>
+    <p class="legend">the model whistle: <b class="m">grey</b> · yours: <b class="u">orange</b></p>
+    <div class="row" id="btns"></div><div id="status"></div><div id="ladder"></div></div>`);
+  app.append(card);
+  const cv = card.querySelector("canvas"), st = card.querySelector("#status");
+  const chips = card.querySelector("#chips");
+  items.forEach((it, k) => { const b = $(`<button class="chip alt">${it.text}</button>`); b.onclick = () => { i = k; draw(); }; chips.append(b); });
+  const btns = card.querySelector("#btns");
+  const B = (label, fn, cls = "") => { const b = $(`<button class="${cls}">${label}</button>`); b.onclick = async () => { btns.querySelectorAll("button").forEach(x => x.disabled = true); try { await fn(); } catch (e) { status(st, "Microphone not available: " + e.message, "bad"); } btns.querySelectorAll("button").forEach(x => x.disabled = false); }; btns.append(b); };
+  let tr = null;
+  const vowelsOf = (it) => it.ph.flat().filter(p => /\d$/.test(p)).map(p => p.replace(/\d/, ""));
+  function draw() {
+    curItem = items[i]; tr = track(curItem.ph);
+    chips.querySelectorAll("button").forEach((b, k) => b.classList.toggle("cur", k === i));
+    card.querySelector("#word").textContent = curItem.text;
+    card.querySelector("#hint").textContent = "vowels: " + vowelsOf(curItem).map(v => NAME[v] || v).join(" → ");
+    status(st, "");
+    plot(cv, modelPairs(tr), null);
+    // the ladder, in the vowel unit: where this word's vowel sits
+    const lad = card.querySelector("#ladder"); lad.innerHTML = "";
+    if (ui === 1) {
+      const vs = vowelsOf(curItem), g = $(`<div class="ladder"></div>`);
+      LADDER.forEach((v, r) => { const on = vs.includes(v) ? "on" : ""; g.append($(`<span class="${on}">${r === 0 ? "high ↑" : r === LADDER.length - 1 ? "low ↓" : ""}</span>`)); g.append($(`<span class="${on}">${NAME[v]} · ${LADDER_WORD[v]} · ${Math.round(toYou(toW(F2[v])))} Hz</span>`)); });
+      lad.append(g);
+    }
+  }
+  B("🔊 hear it", () => say(curItem));
+  B("♪ whistle it", () => playTrack(tr));
+  B("🎤 your turn", async () => {
+    await getMic();
+    status(st, "Whistle it now…");
+    const take = [], secs = tr.secs + 1.5, model = modelPairs(tr);
+    await capture(secs, (t, hz) => { take.push([t, hz]); plot(cv, model, take, { secs, dot: hz ? [t, hz] : null }); });
+    // slide your take so its first sound lines up with the model's
+    const c = clean(take), first = c.find(p => p[1]);
+    if (!first) { status(st, "I didn't hear a whistle. Try closer to the mic.", "warn"); return; }
+    const m0 = model.find(p => p[1])[0], shifted = c.map(([t, h]) => [t - first[0] + m0, h]).filter(p => p[0] >= 0);
+    plot(cv, model, shifted);
+    const score = shapeScore(model, shifted);
+    if (score === null) { status(st, "Too short to judge; try again.", "warn"); return; }
+    const k = `${lessonKey(ui, li)}:${curItem.text}`; S.best[k] = Math.max(S.best[k] ?? 0, score); save();
+    status(st, `Shape match ${score}/100 (best ${S.best[k]}). ${score >= 70 ? "Good: that's the shape." : score >= 45 ? "Close. Listen to the model again and copy the ups and downs." : "Listen again; follow the grey line's ups and downs, not the exact notes."}`, score >= 70 ? "ok" : "warn");
+  }, "go");
+  B("next ▶", () => { i = (i + 1) % items.length; draw(); }, "alt");
+  if (l.quiz) B("quiz", () => quiz(ui, li), "alt");
+  draw();
+}
+
+function quiz(ui, li) {
+  const l = DATA.course[ui].lessons[li], pool = l.items.map(t => DATA.items[t]);
+  const N = Math.min(6, pool.length + 2);
+  let q = 0, right = 0, last = null;
+  app.innerHTML = ""; app.append(header(ui, li));
+  const card = $(`<div class="card"><h3>Quiz: which one was whistled?</h3><p class="sub">Only the whistle. Then you'll hear it spoken.</p>
+    <div class="row" id="ctl"></div><div class="row" id="opts"></div><div id="status"></div></div>`);
+  app.append(card);
+  const st = card.querySelector("#status"), opts = card.querySelector("#opts"), ctl = card.querySelector("#ctl");
+  let ans = null, tr = null;
+  const again = $(`<button class="alt">♪ hear it again</button>`); again.onclick = () => playTrack(tr); ctl.append(again);
+  async function ask() {
+    if (q >= N) {
+      const score = Math.round(100 * right / N); finish(ui, li, score);
+      status(st, `Done: ${right} of ${N} right (${score}).`, score >= 60 ? "ok" : "warn");
+      opts.innerHTML = ""; const b = $(`<button class="go">back to the course</button>`); b.onclick = showMap; opts.append(b);
+      const r = $(`<button class="alt">practice this lesson</button>`); r.onclick = () => openLesson(ui, li); opts.append(r);
+      return;
+    }
+    do ans = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && ans === last);
+    last = ans; curItem = ans; tr = track(ans.ph);
+    const choices = [ans, ...pool.filter(x => x !== ans).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
+    status(st, `Question ${q + 1} of ${N}`);
+    opts.innerHTML = "";
+    choices.forEach(c => {
+      const b = $(`<button class="alt" style="min-width:130px">${c.text}</button>`);
+      b.onclick = async () => {
+        opts.querySelectorAll("button").forEach(x => x.disabled = true);
+        const ok = c === ans; if (ok) right++;
+        b.style.borderColor = ok ? "#5fbf7a" : "#d9665b";
+        [...opts.children].find(x => x.textContent === ans.text).style.borderColor = "#5fbf7a";
+        status(st, ok ? "Right." : `It was “${ans.text}”.`, ok ? "ok" : "bad");
+        await say(ans); q++; setTimeout(ask, 700);
+      };
+      opts.append(b);
+    });
+    await playTrack(tr);
+  }
+  ask();
+}
+
+fetch(BASE + "course.json").then(r => r.json()).then(d => { DATA = d; showMap(); })
+  .catch(() => { app.innerHTML = '<p class="bad">Couldn\'t load the course.</p>'; });
+</script>
+</body>
+</html>

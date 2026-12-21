@@ -1,0 +1,4 @@
+Spoken clips: Piper text-to-speech (https://github.com/rhasspy/piper), voice en_US-ljspeech-high,
+trained on the LJ Speech dataset (https://keithito.com/LJ-Speech-Dataset/, public domain).
+Pronunciations: the CMU Pronouncing Dictionary (https://github.com/cmusphinx/cmudict),
+Copyright (C) 1993-2015 Carnegie Mellon University, BSD-style licence.

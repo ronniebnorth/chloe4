@@ -1,0 +1,846 @@
+{
+ "course": [
+  {
+   "title": "Your whistle",
+   "intro": "Before words: a steady tone, your own range, and moving between high and low.",
+   "lessons": [
+    {
+     "title": "Hold a steady tone",
+     "kind": "drill",
+     "drill": "steady",
+     "intro": "Whistle one comfortable note and hold it. The line shows your pitch; try to keep it flat for 3 seconds."
+    },
+    {
+     "title": "Find your range",
+     "kind": "drill",
+     "drill": "range",
+     "intro": "Whistle your lowest comfortable note, then your highest. Every lesson after this is played in your range."
+    },
+    {
+     "title": "Slide up and down",
+     "kind": "drill",
+     "drill": "slide",
+     "intro": "Follow the moving line: a slow slide up, then down. Whistled speech is mostly slides."
+    }
+   ]
+  },
+  {
+   "title": "The vowel ladder",
+   "intro": "Each vowel is a pitch. \"ee\" is the top rung, \"aw\" the bottom. These are the classic h_d words phoneticians use to measure vowels.",
+   "lessons": [
+    {
+     "title": "Top and bottom",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "heed",
+      "who'd",
+      "hawk",
+      "hid"
+     ]
+    },
+    {
+     "title": "The middle rungs",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "head",
+      "had",
+      "heard",
+      "hud",
+      "hot",
+      "hood"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Glides",
+   "intro": "Some vowels move: \"hi\" starts low and climbs, \"how\" climbs and falls back. In the whistle you hear the slide.",
+   "lessons": [
+    {
+     "title": "Two-way vowels",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "hi",
+      "how",
+      "hey",
+      "oh",
+      "boy"
+     ]
+    },
+    {
+     "title": "Short calls",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "wow",
+      "yeah",
+      "you",
+      "why",
+      "we"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Breaks",
+   "intro": "p, t, k, b, d, g stop the air, so in the whistle they're short silences. The pitch jumps to where the tongue lets go.",
+   "lessons": [
+    {
+     "title": "Stops",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "tea",
+      "key",
+      "cup",
+      "top",
+      "back",
+      "good",
+      "bed"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Smooth sounds",
+   "intro": "m, n, l, r, w, y don't stop the whistle; they bend it. w pulls it down, y pulls it up.",
+   "lessons": [
+    {
+     "title": "Bends",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "yes",
+      "no",
+      "well",
+      "more",
+      "me",
+      "love",
+      "warm"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Hiss sounds",
+   "intro": "s, sh, f, th thin the whistle out for a moment, like breath through it.",
+   "lessons": [
+    {
+     "title": "Thin spots",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "see",
+      "so",
+      "fish",
+      "she",
+      "this",
+      "five"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Phrases",
+   "intro": "Whole calls. The words run together the way whistlers run them, with the last vowel held.",
+   "lessons": [
+    {
+     "title": "Calling out",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "hi there",
+      "come here",
+      "where are you",
+      "I'm coming",
+      "dinner is ready"
+     ]
+    },
+    {
+     "title": "Kind words",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "how are you",
+      "thank you",
+      "good night",
+      "see you soon",
+      "I love you"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "Conversation",
+   "intro": "Two people across a valley. Listen, then try recognising whole lines by the whistle alone.",
+   "lessons": [
+    {
+     "title": "Across the valley",
+     "kind": "words",
+     "quiz": true,
+     "items": [
+      "where are you",
+      "I'm in the garden",
+      "dinner is ready",
+      "I'm coming",
+      "how are you",
+      "good thank you",
+      "good night",
+      "see you soon"
+     ]
+    }
+   ]
+  }
+ ],
+ "items": {
+  "heed": {
+   "text": "heed",
+   "ph": [
+    [
+     "HH",
+     "IY1",
+     "D"
+    ]
+   ],
+   "audio": "heed.mp3"
+  },
+  "who'd": {
+   "text": "who'd",
+   "ph": [
+    [
+     "HH",
+     "UW1",
+     "D"
+    ]
+   ],
+   "audio": "whod.mp3"
+  },
+  "hawk": {
+   "text": "hawk",
+   "ph": [
+    [
+     "HH",
+     "AO1",
+     "K"
+    ]
+   ],
+   "audio": "hawk.mp3"
+  },
+  "hid": {
+   "text": "hid",
+   "ph": [
+    [
+     "HH",
+     "IH1",
+     "D"
+    ]
+   ],
+   "audio": "hid.mp3"
+  },
+  "head": {
+   "text": "head",
+   "ph": [
+    [
+     "HH",
+     "EH1",
+     "D"
+    ]
+   ],
+   "audio": "head.mp3"
+  },
+  "had": {
+   "text": "had",
+   "ph": [
+    [
+     "HH",
+     "AE1",
+     "D"
+    ]
+   ],
+   "audio": "had.mp3"
+  },
+  "heard": {
+   "text": "heard",
+   "ph": [
+    [
+     "HH",
+     "ER1",
+     "D"
+    ]
+   ],
+   "audio": "heard.mp3"
+  },
+  "hud": {
+   "text": "hud",
+   "ph": [
+    [
+     "HH",
+     "AH1",
+     "D"
+    ]
+   ],
+   "audio": "hud.mp3"
+  },
+  "hot": {
+   "text": "hot",
+   "ph": [
+    [
+     "HH",
+     "AA1",
+     "T"
+    ]
+   ],
+   "audio": "hot.mp3"
+  },
+  "hood": {
+   "text": "hood",
+   "ph": [
+    [
+     "HH",
+     "UH1",
+     "D"
+    ]
+   ],
+   "audio": "hood.mp3"
+  },
+  "hi": {
+   "text": "hi",
+   "ph": [
+    [
+     "HH",
+     "AY1"
+    ]
+   ],
+   "audio": "hi.mp3"
+  },
+  "how": {
+   "text": "how",
+   "ph": [
+    [
+     "HH",
+     "AW1"
+    ]
+   ],
+   "audio": "how.mp3"
+  },
+  "hey": {
+   "text": "hey",
+   "ph": [
+    [
+     "HH",
+     "EY1"
+    ]
+   ],
+   "audio": "hey.mp3"
+  },
+  "oh": {
+   "text": "oh",
+   "ph": [
+    [
+     "OW1"
+    ]
+   ],
+   "audio": "oh.mp3"
+  },
+  "boy": {
+   "text": "boy",
+   "ph": [
+    [
+     "B",
+     "OY1"
+    ]
+   ],
+   "audio": "boy.mp3"
+  },
+  "wow": {
+   "text": "wow",
+   "ph": [
+    [
+     "W",
+     "AW1"
+    ]
+   ],
+   "audio": "wow.mp3"
+  },
+  "yeah": {
+   "text": "yeah",
+   "ph": [
+    [
+     "Y",
+     "AE1"
+    ]
+   ],
+   "audio": "yeah.mp3"
+  },
+  "you": {
+   "text": "you",
+   "ph": [
+    [
+     "Y",
+     "UW1"
+    ]
+   ],
+   "audio": "you.mp3"
+  },
+  "why": {
+   "text": "why",
+   "ph": [
+    [
+     "W",
+     "AY1"
+    ]
+   ],
+   "audio": "why.mp3"
+  },
+  "we": {
+   "text": "we",
+   "ph": [
+    [
+     "W",
+     "IY1"
+    ]
+   ],
+   "audio": "we.mp3"
+  },
+  "tea": {
+   "text": "tea",
+   "ph": [
+    [
+     "T",
+     "IY1"
+    ]
+   ],
+   "audio": "tea.mp3"
+  },
+  "key": {
+   "text": "key",
+   "ph": [
+    [
+     "K",
+     "IY1"
+    ]
+   ],
+   "audio": "key.mp3"
+  },
+  "cup": {
+   "text": "cup",
+   "ph": [
+    [
+     "K",
+     "AH1",
+     "P"
+    ]
+   ],
+   "audio": "cup.mp3"
+  },
+  "top": {
+   "text": "top",
+   "ph": [
+    [
+     "T",
+     "AA1",
+     "P"
+    ]
+   ],
+   "audio": "top.mp3"
+  },
+  "back": {
+   "text": "back",
+   "ph": [
+    [
+     "B",
+     "AE1",
+     "K"
+    ]
+   ],
+   "audio": "back.mp3"
+  },
+  "good": {
+   "text": "good",
+   "ph": [
+    [
+     "G",
+     "UH1",
+     "D"
+    ]
+   ],
+   "audio": "good.mp3"
+  },
+  "bed": {
+   "text": "bed",
+   "ph": [
+    [
+     "B",
+     "EH1",
+     "D"
+    ]
+   ],
+   "audio": "bed.mp3"
+  },
+  "yes": {
+   "text": "yes",
+   "ph": [
+    [
+     "Y",
+     "EH1",
+     "S"
+    ]
+   ],
+   "audio": "yes.mp3"
+  },
+  "no": {
+   "text": "no",
+   "ph": [
+    [
+     "N",
+     "OW1"
+    ]
+   ],
+   "audio": "no.mp3"
+  },
+  "well": {
+   "text": "well",
+   "ph": [
+    [
+     "W",
+     "EH1",
+     "L"
+    ]
+   ],
+   "audio": "well.mp3"
+  },
+  "more": {
+   "text": "more",
+   "ph": [
+    [
+     "M",
+     "AO1",
+     "R"
+    ]
+   ],
+   "audio": "more.mp3"
+  },
+  "me": {
+   "text": "me",
+   "ph": [
+    [
+     "M",
+     "IY1"
+    ]
+   ],
+   "audio": "me.mp3"
+  },
+  "love": {
+   "text": "love",
+   "ph": [
+    [
+     "L",
+     "AH1",
+     "V"
+    ]
+   ],
+   "audio": "love.mp3"
+  },
+  "warm": {
+   "text": "warm",
+   "ph": [
+    [
+     "W",
+     "AO1",
+     "R",
+     "M"
+    ]
+   ],
+   "audio": "warm.mp3"
+  },
+  "see": {
+   "text": "see",
+   "ph": [
+    [
+     "S",
+     "IY1"
+    ]
+   ],
+   "audio": "see.mp3"
+  },
+  "so": {
+   "text": "so",
+   "ph": [
+    [
+     "S",
+     "OW1"
+    ]
+   ],
+   "audio": "so.mp3"
+  },
+  "fish": {
+   "text": "fish",
+   "ph": [
+    [
+     "F",
+     "IH1",
+     "SH"
+    ]
+   ],
+   "audio": "fish.mp3"
+  },
+  "she": {
+   "text": "she",
+   "ph": [
+    [
+     "SH",
+     "IY1"
+    ]
+   ],
+   "audio": "she.mp3"
+  },
+  "this": {
+   "text": "this",
+   "ph": [
+    [
+     "DH",
+     "IH1",
+     "S"
+    ]
+   ],
+   "audio": "this.mp3"
+  },
+  "five": {
+   "text": "five",
+   "ph": [
+    [
+     "F",
+     "AY1",
+     "V"
+    ]
+   ],
+   "audio": "five.mp3"
+  },
+  "hi there": {
+   "text": "hi there",
+   "ph": [
+    [
+     "HH",
+     "AY1"
+    ],
+    [
+     "DH",
+     "EH1",
+     "R"
+    ]
+   ],
+   "audio": "hi-there.mp3"
+  },
+  "come here": {
+   "text": "come here",
+   "ph": [
+    [
+     "K",
+     "AH1",
+     "M"
+    ],
+    [
+     "HH",
+     "IY1",
+     "R"
+    ]
+   ],
+   "audio": "come-here.mp3"
+  },
+  "where are you": {
+   "text": "where are you",
+   "ph": [
+    [
+     "W",
+     "EH1",
+     "R"
+    ],
+    [
+     "AA1",
+     "R"
+    ],
+    [
+     "Y",
+     "UW1"
+    ]
+   ],
+   "audio": "where-are-you.mp3"
+  },
+  "I'm coming": {
+   "text": "I'm coming",
+   "ph": [
+    [
+     "AY1",
+     "M"
+    ],
+    [
+     "K",
+     "AH1",
+     "M",
+     "IH0",
+     "NG"
+    ]
+   ],
+   "audio": "im-coming.mp3"
+  },
+  "dinner is ready": {
+   "text": "dinner is ready",
+   "ph": [
+    [
+     "D",
+     "IH1",
+     "N",
+     "ER0"
+    ],
+    [
+     "IH1",
+     "Z"
+    ],
+    [
+     "R",
+     "EH1",
+     "D",
+     "IY0"
+    ]
+   ],
+   "audio": "dinner-is-ready.mp3"
+  },
+  "how are you": {
+   "text": "how are you",
+   "ph": [
+    [
+     "HH",
+     "AW1"
+    ],
+    [
+     "AA1",
+     "R"
+    ],
+    [
+     "Y",
+     "UW1"
+    ]
+   ],
+   "audio": "how-are-you.mp3"
+  },
+  "thank you": {
+   "text": "thank you",
+   "ph": [
+    [
+     "TH",
+     "AE1",
+     "NG",
+     "K"
+    ],
+    [
+     "Y",
+     "UW1"
+    ]
+   ],
+   "audio": "thank-you.mp3"
+  },
+  "good night": {
+   "text": "good night",
+   "ph": [
+    [
+     "G",
+     "UH1",
+     "D"
+    ],
+    [
+     "N",
+     "AY1",
+     "T"
+    ]
+   ],
+   "audio": "good-night.mp3"
+  },
+  "see you soon": {
+   "text": "see you soon",
+   "ph": [
+    [
+     "S",
+     "IY1"
+    ],
+    [
+     "Y",
+     "UW1"
+    ],
+    [
+     "S",
+     "UW1",
+     "N"
+    ]
+   ],
+   "audio": "see-you-soon.mp3"
+  },
+  "I love you": {
+   "text": "I love you",
+   "ph": [
+    [
+     "AY1"
+    ],
+    [
+     "L",
+     "AH1",
+     "V"
+    ],
+    [
+     "Y",
+     "UW1"
+    ]
+   ],
+   "audio": "i-love-you.mp3"
+  },
+  "I'm in the garden": {
+   "text": "I'm in the garden",
+   "ph": [
+    [
+     "AY1",
+     "M"
+    ],
+    [
+     "IH0",
+     "N"
+    ],
+    [
+     "DH",
+     "AH0"
+    ],
+    [
+     "G",
+     "AA1",
+     "R",
+     "D",
+     "AH0",
+     "N"
+    ]
+   ],
+   "audio": "im-in-the-garden.mp3"
+  },
+  "good thank you": {
+   "text": "good thank you",
+   "ph": [
+    [
+     "G",
+     "UH1",
+     "D"
+    ],
+    [
+     "TH",
+     "AE1",
+     "NG",
+     "K"
+    ],
+    [
+     "Y",
+     "UW1"
+    ]
+   ],
+   "audio": "good-thank-you.mp3"
+  }
+ }
+}

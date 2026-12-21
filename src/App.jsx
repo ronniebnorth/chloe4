@@ -10101,6 +10101,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                   <button key={v} onClick={() => setWhistleMode(v)} title={tip} style={chip(whistleMode === v)}>{l}</button>)}
                 {whistleMode === "listen" && <button onClick={() => setWhistleSpoken(v => !v)} title="Speak each line first in Turkish, then whistle it; off = whistled only" style={chip(whistleSpoken)}>spoken first</button>}
                 <button onClick={saveWhistleLog} title="A CSV of when each line was spoken and whistled (wall-clock time), to line up with a headband recording" style={chip(false)}>save timing log</button>
+                <a href={`${import.meta.env.BASE_URL}whistle-english.html`} target="_blank" rel="noopener" title="A course: learn to whistle English yourself, with your microphone checking your whistle" style={{ color: K.t2, fontSize: 11 }}>learn to whistle English →</a>
               </span>
             : J === "endless" || J === "wind" || (J === "sky" && skyLive()) ? <span style={{ color: K.t2, fontSize: 11 }}>∞ plays until you stop it</span>
             : JOURNEY_MINS.map(m => <button key={m} onClick={() => setJourneyMins(m)} style={chip(journeyMins === m)}>{m} min</button>)}
