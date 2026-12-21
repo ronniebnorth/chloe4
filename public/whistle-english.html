@@ -192,24 +192,56 @@ function tone(hzFrom, hzTo, secs) {   // a plain target tone for the drills
 // A whistle is nearly a pure tone, so its pitch is simply the strongest frequency between 400 and
 // 5000 Hz, when it stands well above the rest. Read about 60 times a second.
 let mic = null;
-async function getMic() {
-  if (mic) return mic;
-  const a = ctx(), stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-  const src = a.createMediaStreamSource(stream), an = a.createAnalyser();
-  an.fftSize = 4096; an.smoothingTimeConstant = 0; src.connect(an);
-  mic = { an, buf: new Float32Array(an.frequencyBinCount) };
+async function getMic(deviceId = S.mic) {
+  if (mic && mic.deviceId === deviceId) return mic;
+  if (mic) { mic.stream.getTracks().forEach(t => t.stop()); try { mic.src.disconnect(); } catch { /* gone */ } }
+  const a = ctx();
+  const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: true };
+  if (deviceId) audio.deviceId = { exact: deviceId };
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+  catch (e) { if (!deviceId) throw e; delete audio.deviceId; stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+  const src = a.createMediaStreamSource(stream), an = a.createAnalyser(), sink = a.createGain();
+  an.fftSize = 4096; an.smoothingTimeConstant = 0;
+  sink.gain.value = 0; src.connect(an); an.connect(sink); sink.connect(a.destination);   // pulled by the graph, silent
+  mic = { an, src, stream, deviceId, buf: new Float32Array(an.frequencyBinCount), label: stream.getAudioTracks()[0]?.label || "microphone" };
+  micPicker();
   return mic;
 }
+// After permission, offer the list of microphones (the browser's default may be the wrong one)
+async function micPicker() {
+  const box = document.getElementById("micbox"); if (!box) return;
+  let devs = [];
+  try { devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput"); } catch { /* none */ }
+  if (devs.length < 2) { box.textContent = `microphone: ${mic?.label || "default"}`; return; }
+  box.innerHTML = "microphone: ";
+  const sel = document.createElement("select");
+  sel.style.cssText = "font:inherit;background:#24303c;color:#e8edf2;border:1px solid #3a4754;border-radius:6px;padding:4px";
+  devs.forEach(d => { const o = document.createElement("option"); o.value = d.deviceId; o.textContent = d.label || "microphone"; if (d.label === mic?.label) o.selected = true; sel.append(o); });
+  sel.onchange = async () => { S.mic = sel.value; save(); await getMic(sel.value); };
+  box.append(sel);
+}
+/* The strongest frequency between 400 and 5000 Hz counts as a whistle when it stands at least
+   18 dB above the typical (median) level of that band and isn't silence. Also returns the level,
+   for the meter. */
 function readPitch() {
   const { an, buf } = mic, a = ctx(), bin = a.sampleRate / an.fftSize;
   an.getFloatFrequencyData(buf);
   const lo = Math.floor(400 / bin), hi = Math.min(buf.length - 2, Math.ceil(5000 / bin));
-  let k = lo, sum = 0;
-  for (let i = lo; i <= hi; i++) { if (buf[i] > buf[k]) k = i; sum += 10 ** (buf[i] / 20); }
-  const peak = 10 ** (buf[k] / 20), mean = sum / (hi - lo + 1);
-  if (buf[k] < -72 || peak < mean * 9) return null;
+  let k = lo; for (let i = lo; i <= hi; i++) if (buf[i] > buf[k]) k = i;
+  const band = Array.from(buf.subarray(lo, hi + 1)).sort((x, y) => x - y), medDb = band[band.length >> 1];
+  readPitch.level = buf[k]; readPitch.above = buf[k] - medDb;
+  if (!isFinite(buf[k]) || buf[k] < -95 || buf[k] - medDb < 18) return null;
   const y0 = buf[k - 1], y1 = buf[k], y2 = buf[k + 1], d = (y0 - y2) / (2 * (y0 - 2 * y1 + y2) || 1);
   return (k + Math.max(-0.5, Math.min(0.5, d))) * bin;
+}
+// The live meter under the plot: how loud the strongest tone is, how far it stands out, the pitch heard
+function meter(hz) {
+  const el = document.getElementById("meter"); if (!el) return;
+  const lvl = Math.max(0, Math.min(1, (readPitch.level + 100) / 70)), above = Math.max(0, Math.min(1, readPitch.above / 40));
+  el.innerHTML = `<span style="display:inline-block;width:120px;height:8px;background:#26313c;border-radius:4px;vertical-align:middle;overflow:hidden">` +
+    `<span style="display:block;height:100%;width:${Math.round(lvl * 100)}%;background:${hz ? "#5fbf7a" : "#8fa3b8"}"></span></span> ` +
+    (hz ? `hearing a whistle: ${Math.round(hz)} Hz` : above > 0.3 ? "a tone, but not clear enough" : "listening…");
 }
 // Record pitch for secs; onFrame(t, hz) for drawing; resolves to [[t, hz|null], ...]
 async function capture(secs, onFrame) {
@@ -219,7 +251,7 @@ async function capture(secs, onFrame) {
     const step = () => {
       const t = (performance.now() - t0) / 1000;
       if (t > secs) { res(out); return; }
-      const hz = readPitch(); out.push([t, hz]); onFrame?.(t, hz);
+      const hz = readPitch(); out.push([t, hz]); meter(hz); onFrame?.(t, hz);
       requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -321,7 +353,7 @@ const status = (el, html, cls = "") => { el.className = cls; el.innerHTML = html
 
 // Unit 1 drills
 function drill(ui, li, kind) {
-  const card = $(`<div class="card"><canvas></canvas><div class="row"></div><div id="status"></div>
+  const card = $(`<div class="card"><canvas></canvas><div class="sub" id="meter"></div><div class="row"></div><div id="status"></div><div class="sub" id="micbox"></div>
     <p class="legend">your whistle: <b class="u">orange</b>${kind === "slide" ? ' · the target: <b class="m">grey</b>' : ""}</p></div>`);
   const cv = card.querySelector("canvas"), row = card.querySelector(".row"), st = card.querySelector("#status");
   app.append(card);
@@ -331,7 +363,7 @@ function drill(ui, li, kind) {
     mk("🎤 whistle and hold (4 s)", async () => {
       status(st, "Whistling… hold it steady."); const take = []; await capture(4, live(take));
       const v = clean(take).filter(p => p[1]);
-      if (v.length < 40) { status(st, "I didn't hear much whistle. Try closer to the mic, or a bit louder.", "warn"); return; }
+      if (v.length < 15) { status(st, "I didn't hear much whistle. Watch the bar under the plot while you whistle: it turns green when I hear you. If it never does, try the microphone list below, or whistle closer to it.", "warn"); return; }
       const m = med(v.map(p => p[1])), sd = Math.sqrt(v.reduce((s, p) => s + (12 * Math.log2(p[1] / m)) ** 2, 0) / v.length);
       const score = Math.round(Math.max(0, Math.min(100, 100 - sd * 60)));
       status(st, `Your note: about ${Math.round(m)} Hz. Steadiness ${score}/100 (it wandered ${sd.toFixed(2)} semitones on average). ${score >= 70 ? "Nice and steady." : "Try relaxing your lips and keeping the air even."}`, score >= 70 ? "ok" : "warn");
@@ -342,7 +374,7 @@ function drill(ui, li, kind) {
     const grab = async (which) => {
       status(st, `Whistle your ${which} comfortable note and hold it…`); const take = []; await capture(3, live(take));
       const v = clean(take).filter(p => p[1]).map(p => p[1]);
-      if (v.length < 30) { status(st, "I didn't hear enough whistle; try again.", "warn"); return null; }
+      if (v.length < 12) { status(st, "I didn't hear enough whistle; watch the bar under the plot, it turns green when I hear you.", "warn"); return null; }
       return med(v);
     };
     mk("🎤 my lowest note", async () => { const hz = await grab("lowest"); if (hz) { S.range = { lo: hz, hi: Math.max(S.range?.hi ?? 2500, hz * 1.4) }; save(); show(); } });
@@ -373,7 +405,8 @@ function words(ui, li) {
     <div class="big" id="word"></div><div class="hint" id="hint"></div>
     <canvas></canvas>
     <p class="legend">the model whistle: <b class="m">grey</b> · yours: <b class="u">orange</b></p>
-    <div class="row" id="btns"></div><div id="status"></div><div id="ladder"></div></div>`);
+    <div class="sub" id="meter"></div>
+    <div class="row" id="btns"></div><div id="status"></div><div id="ladder"></div><div class="sub" id="micbox"></div></div>`);
   app.append(card);
   const cv = card.querySelector("canvas"), st = card.querySelector("#status");
   const chips = card.querySelector("#chips");
