@@ -24,7 +24,7 @@ COURSE = [
     {"title": "Your whistle", "intro": "Before words: a steady tone, your own range, and moving between high and low.",
      "lessons": [
         {"title": "Hold a steady tone", "kind": "drill", "drill": "steady",
-         "intro": "Whistle one comfortable note and hold it. The line shows your pitch; try to keep it flat for 3 seconds."},
+         "intro": "Whistle one comfortable note and hold it. The line shows your pitch; try to keep it flat for 4 seconds."},
         {"title": "Find your range", "kind": "drill", "drill": "range",
          "intro": "Whistle your lowest comfortable note, then your highest. Every lesson after this is played in your range."},
         {"title": "Slide up and down", "kind": "drill", "drill": "slide",

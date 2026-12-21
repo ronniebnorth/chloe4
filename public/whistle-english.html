@@ -44,6 +44,12 @@
   .legend { font-size:13px; color:#aab6c2; }
   .legend b.m { color:#8fa3b8; } .legend b.u { color:#e0a050; }
   a { color:#7fb8e8; }
+  button.primary { font-size:19px; padding:14px 22px; border-color:#e0a050; background:#3a2e1c; }
+  .say { font-size:18px; margin:10px 0 6px; color:#e8edf2; }
+  .stepno { margin-top:10px; letter-spacing:1px; text-transform:uppercase; font-size:12px; }
+  .extra { margin-top:2px; }
+  details summary { cursor:pointer; color:#c2ccd6; }
+  .step { border-color:#e0a050; }
 </style>
 </head>
 <body>
@@ -315,26 +321,42 @@ const modelPairs = (tr) => { const out = []; for (let k = 0; k < tr.f.length; k 
 // ------------------------------------------------------------------ views
 let curItem = null;
 const lessonKey = (u, l) => `${u}.${l}`;
+// The lesson after (ui, li), or null at the end of the course
+function nextOf(ui, li) {
+  if (li + 1 < DATA.course[ui].lessons.length) return [ui, li + 1];
+  if (ui + 1 < DATA.course.length) return [ui + 1, 0];
+  return null;
+}
+function firstUndone() {
+  for (let u = 0; u < DATA.course.length; u++) for (let l = 0; l < DATA.course[u].lessons.length; l++) if (!S.done[lessonKey(u, l)]) return [u, l];
+  return null;
+}
 function showMap() {
-  curItem = null;
+  curItem = null; window.scrollTo(0, 0);
   app.innerHTML = "";
-  const next = (() => { for (let u = 0; u < DATA.course.length; u++) for (let l = 0; l < DATA.course[u].lessons.length; l++) if (!S.done[lessonKey(u, l)]) return [u, l]; return null; })();
-  const top = $(`<div class="card"><h3>${next ? "Pick up where you left off" : "Course finished! Revisit any lesson."}</h3>
-    <p class="sub">${S.range ? `Your range: ${Math.round(S.range.lo)} to ${Math.round(S.range.hi)} Hz.` : "Start with unit 1: it finds your whistling range."}</p></div>`);
-  if (next) { const b = $(`<button class="go">continue: ${DATA.course[next[0]].lessons[next[1]].title}</button>`); b.onclick = () => openLesson(...next); top.append(b); }
+  const next = firstUndone(), total = DATA.course.reduce((n, u) => n + u.lessons.length, 0), done = Object.keys(S.done).filter(k => S.done[k]).length;
+  const top = $(`<div class="card step">
+    <h3>${next ? (done ? "Welcome back" : "Start here") : "You've finished the course"}</h3>
+    <p>${next ? `Next: <b>Unit ${next[0] + 1}, ${DATA.course[next[0]].lessons[next[1]].title}</b>. ${DATA.course[next[0]].intro}` : "Revisit any lesson below."}</p>
+    <p class="sub">${done} of ${total} lessons done. Each lesson walks you through one step at a time: just press the big button.</p></div>`);
+  if (next) { const b = $(`<button class="primary">${done ? "Continue ▶" : "Start the course ▶"}</button>`); b.onclick = () => openLesson(...next); top.append(b); }
   app.append(top);
+  const all = $(`<details class="card"><summary>All lessons (jump to any)</summary></details>`);
   DATA.course.forEach((u, ui) => {
-    const c = $(`<div class="card"><h3>${ui + 1}. ${u.title}</h3><p class="sub">${u.intro}</p><div class="lessons"></div></div>`);
+    const c = $(`<div style="margin-top:12px"><h3>${ui + 1}. ${u.title}</h3><div class="lessons"></div></div>`);
     u.lessons.forEach((l, li) => {
-      const k = lessonKey(ui, li), b = $(`<button class="${S.done[k] ? "done" : "alt"}">${S.done[k] ? "✓ " : ""}${l.title}${S.best[k] !== undefined ? ` · ${S.best[k]}` : ""}</button>`);
+      const k = lessonKey(ui, li), b = $(`<button class="${S.done[k] ? "done" : "alt"} chip">${S.done[k] ? "✓ " : ""}${l.title}${S.best[k] !== undefined ? ` · ${S.best[k]}` : ""}</button>`);
       b.onclick = () => openLesson(ui, li); c.querySelector(".lessons").append(b);
     });
-    app.append(c);
+    all.append(c);
   });
+  if (!next) all.open = true;
+  app.append(all);
 }
 function header(ui, li) {
   const u = DATA.course[ui], l = u.lessons[li];
-  const h = $(`<div><div class="row"><button class="alt chip">◀ course</button><span class="sub">Unit ${ui + 1}: ${u.title}</span></div><h2>${l.title}</h2>${l.intro ? `<p>${l.intro}</p>` : ""}</div>`);
+  const h = $(`<div><div class="row"><button class="alt chip">◀ course</button><span class="sub">Unit ${ui + 1} of ${DATA.course.length}: ${u.title}</span></div>
+    <h2>${l.title}</h2>${l.intro ? `<p>${l.intro}</p>` : ""}</div>`);
   h.querySelector("button").onclick = showMap;
   return h;
 }
@@ -350,147 +372,199 @@ function openLesson(ui, li) {
   if (l.kind === "drill") drill(ui, li, l.drill); else words(ui, li);
 }
 const status = (el, html, cls = "") => { el.className = cls; el.innerHTML = html; };
+const beep = () => tone(880, 880, 0.12);
+
+/* A guided panel: the step's instruction in big type, one primary button, and at most a couple
+   of quiet extras. go(step) replaces it. */
+function panel(card) {
+  const box = $(`<div><div class="stepno sub"></div><div class="say"></div><div class="row act"></div><div class="row extra"></div><div id="status"></div></div>`);
+  card.append(box);
+  const st = box.querySelector("#status");
+  return {
+    st,
+    go(stepno, text, primary, extras = []) {
+      box.querySelector(".stepno").textContent = stepno || "";
+      box.querySelector(".say").innerHTML = text;
+      const act = box.querySelector(".act"), ex = box.querySelector(".extra");
+      act.innerHTML = ""; ex.innerHTML = "";
+      const wire = (b, fn) => { b.onclick = async () => { box.querySelectorAll("button").forEach(x => x.disabled = true);
+        try { await fn(); } catch (e) { status(st, "Microphone not available: " + e.message + ". Allow the microphone for this page and try again.", "bad"); }
+        box.querySelectorAll("button").forEach(x => x.disabled = false); }; };
+      if (primary) { const b = $(`<button class="primary">${primary[0]}</button>`); wire(b, primary[1]); act.append(b); }
+      extras.forEach(([l, fn]) => { const b = $(`<button class="alt chip">${l}</button>`); wire(b, fn); ex.append(b); });
+    },
+  };
+}
+// Record with a beep first and a countdown in the status line
+async function recordFor(secs, st, onFrame) {
+  await getMic();
+  status(st, "Get ready…"); await beep();
+  const take = [];
+  await capture(secs, (t, hz) => { take.push([t, hz]); status(st, `<b>Whistle now</b> · ${Math.max(0, secs - t).toFixed(1)} s`); onFrame?.(t, hz, take); });
+  return take;
+}
+function nextLessonButton(ui, li) {
+  const n = nextOf(ui, li);
+  return n ? [`Next lesson: ${DATA.course[n[0]].lessons[n[1]].title} ▶`, () => openLesson(...n)] : ["Back to the course ▶", showMap];
+}
 
 // Unit 1 drills
 function drill(ui, li, kind) {
-  const card = $(`<div class="card"><canvas></canvas><div class="sub" id="meter"></div><div class="row"></div><div id="status"></div><div class="sub" id="micbox"></div>
+  const card = $(`<div class="card"><canvas></canvas><div class="sub" id="meter"></div>
     <p class="legend">your whistle: <b class="u">orange</b>${kind === "slide" ? ' · the target: <b class="m">grey</b>' : ""}</p></div>`);
-  const cv = card.querySelector("canvas"), row = card.querySelector(".row"), st = card.querySelector("#status");
+  const cv = card.querySelector("canvas");
   app.append(card);
-  const mk = (label, fn, cls = "") => { const b = $(`<button class="${cls}">${label}</button>`); b.onclick = async () => { row.querySelectorAll("button").forEach(x => x.disabled = true); try { await fn(); } catch (e) { status(st, "Microphone not available: " + e.message, "bad"); } row.querySelectorAll("button").forEach(x => x.disabled = false); }; row.append(b); };
-  const live = (take) => (t, hz) => { take.push([t, hz]); plot(cv, null, take, { secs: 4, dot: hz ? [t, hz] : null }); };
+  const P = panel(card), st = P.st;
+  card.append($(`<div class="sub" id="micbox"></div>`));
+  const live = (secs, target) => (t, hz, take) => plot(cv, target, take, { secs, dot: hz ? [t, hz] : null });
   if (kind === "steady") {
-    mk("🎤 whistle and hold (4 s)", async () => {
-      status(st, "Whistling… hold it steady."); const take = []; await capture(4, live(take));
-      const v = clean(take).filter(p => p[1]);
-      if (v.length < 15) { status(st, "I didn't hear much whistle. Watch the bar under the plot while you whistle: it turns green when I hear you. If it never does, try the microphone list below, or whistle closer to it.", "warn"); return; }
-      const m = med(v.map(p => p[1])), sd = Math.sqrt(v.reduce((s, p) => s + (12 * Math.log2(p[1] / m)) ** 2, 0) / v.length);
-      const score = Math.round(Math.max(0, Math.min(100, 100 - sd * 60)));
-      status(st, `Your note: about ${Math.round(m)} Hz. Steadiness ${score}/100 (it wandered ${sd.toFixed(2)} semitones on average). ${score >= 70 ? "Nice and steady." : "Try relaxing your lips and keeping the air even."}`, score >= 70 ? "ok" : "warn");
-      finish(ui, li, score);
-    }, "go");
+    const start = () => P.go("Step 1 of 2", "Pick any comfortable whistle note. Press the button, wait for the <b>beep</b>, then whistle that one note and hold it steady for 4 seconds.",
+      ["🎤 Start (whistle after the beep)", async () => {
+        const take = await recordFor(4, st, live(4));
+        const v = clean(take).filter(p => p[1]);
+        if (v.length < 15) { status(st, "I didn't hear much whistle. While you whistle, the bar under the plot should turn <b>green</b>. If it never does, pick another microphone at the bottom, or whistle closer to it.", "warn"); return; }
+        const m = med(v.map(p => p[1])), sd = Math.sqrt(v.reduce((s, p) => s + (12 * Math.log2(p[1] / m)) ** 2, 0) / v.length);
+        const score = Math.round(Math.max(0, Math.min(100, 100 - sd * 60)));
+        finish(ui, li, score);
+        P.go("Step 2 of 2", `Your note was about <b>${Math.round(m)} Hz</b>. Steadiness: <b>${score}/100</b>. ${score >= 70 ? "Nice and steady." : "It wobbled a bit; relax your lips and keep the air even. You can try again, or move on."}`,
+          nextLessonButton(ui, li), [["↻ Try again", start]]);
+      }]);
+    start();
   } else if (kind === "range") {
-    const show = () => status(st, S.range ? `Your range: ${Math.round(S.range.lo)} Hz to ${Math.round(S.range.hi)} Hz (${(12 * Math.log2(S.range.hi / S.range.lo)).toFixed(1)} semitones). Everything from here plays inside it.` : "Not measured yet: lessons use 1100 to 2500 Hz until you do.", S.range ? "ok" : "");
     const grab = async (which) => {
-      status(st, `Whistle your ${which} comfortable note and hold it…`); const take = []; await capture(3, live(take));
+      const take = await recordFor(3, st, live(3));
       const v = clean(take).filter(p => p[1]).map(p => p[1]);
-      if (v.length < 12) { status(st, "I didn't hear enough whistle; watch the bar under the plot, it turns green when I hear you.", "warn"); return null; }
+      if (v.length < 12) { status(st, "I didn't hear enough whistle. Watch the bar under the plot: it turns green when I hear you.", "warn"); return null; }
       return med(v);
     };
-    mk("🎤 my lowest note", async () => { const hz = await grab("lowest"); if (hz) { S.range = { lo: hz, hi: Math.max(S.range?.hi ?? 2500, hz * 1.4) }; save(); show(); } });
-    mk("🎤 my highest note", async () => { const hz = await grab("highest"); if (hz) { S.range = { lo: Math.min(S.range?.lo ?? 1100, hz / 1.4), hi: hz }; save(); show(); if (S.range.lo && S.range.hi) finish(ui, li); } }, "go");
-    show();
+    const low = () => P.go("Step 1 of 3", "Whistle the <b>lowest</b> note you can whistle comfortably. Press the button, wait for the beep, hold it for 3 seconds.",
+      ["🎤 Record my lowest note", async () => { const hz = await grab("lowest"); if (hz) { S.range = { lo: hz, hi: Math.max(S.range?.hi ?? 0, hz * 1.4) }; save(); high(); } }]);
+    const high = () => P.go("Step 2 of 3", `Got it: your low note is about <b>${Math.round(S.range.lo)} Hz</b>. Now the <b>highest</b> note you can whistle comfortably (no squeaking).`,
+      ["🎤 Record my highest note", async () => { const hz = await grab("highest"); if (hz) {
+        if (hz < S.range.lo * 1.25) { status(st, "That's very close to your low note. Try going higher, comfortably.", "warn"); return; }
+        S.range.hi = hz; save(); finish(ui, li); done(); } }], [["↻ redo the low note", low]]);
+    const done = () => P.go("Step 3 of 3", `Your range: <b>${Math.round(S.range.lo)} to ${Math.round(S.range.hi)} Hz</b> (${(12 * Math.log2(S.range.hi / S.range.lo)).toFixed(1)} semitones). From now on, every whistle in the course plays inside it.`,
+      nextLessonButton(ui, li), [["↻ measure again", low]]);
+    S.range ? P.go("Already measured", `Your range is <b>${Math.round(S.range.lo)} to ${Math.round(S.range.hi)} Hz</b>. Measure again, or move on.`, nextLessonButton(ui, li), [["↻ measure again", low]]) : low();
   } else if (kind === "slide") {
     const { lo, hi } = rng(), a = lo * 1.12, b = hi * 0.9;
     const target = []; for (let t = 0; t <= 4; t += 0.05) target.push([t, t < 2 ? a * (b / a) ** (t / 2) : b * (a / b) ** ((t - 2) / 2)]);
     plot(cv, target, null);
-    mk("🔊 hear the slide", () => tone(a, b, 2).then(() => tone(b, a, 2)));
-    mk("🎤 follow it (4 s)", async () => {
-      status(st, "Slide up… and back down."); const take = [];
-      await capture(4, (t, hz) => { take.push([t, hz]); plot(cv, target, take, { dot: hz ? [t, hz] : null }); });
-      const score = shapeScore(target, clean(take));
-      if (score === null) { status(st, "I didn't hear enough whistle; try again.", "warn"); return; }
-      status(st, `Shape match ${score}/100. ${score >= 65 ? "That's the move whistled speech is made of." : "Go slower and smoother; it's the shape that counts, not hitting exact notes."}`, score >= 65 ? "ok" : "warn");
-      finish(ui, li, score);
-    }, "go");
+    const listen = () => P.go("Step 1 of 3", "Listen to the slide: 2 seconds up, 2 seconds down. The grey line shows it.",
+      ["▶ Play the slide", async () => { await tone(a, b, 2); await tone(b, a, 2); follow(); }]);
+    const follow = () => P.go("Step 2 of 3", "Now you. After the beep, slide your whistle up for 2 seconds and back down for 2, following the grey line. Smooth matters more than exact notes.",
+      ["🎤 Start (follow after the beep)", async () => {
+        const take = await recordFor(4, st, live(4, target));
+        const score = shapeScore(target, clean(take));
+        if (score === null) { status(st, "I didn't hear enough whistle; watch the bar turn green while you whistle.", "warn"); return; }
+        finish(ui, li, score);
+        P.go("Step 3 of 3", `Shape match: <b>${score}/100</b>. ${score >= 65 ? "That's the move whistled speech is made of." : "Go slower and smoother; try again if you like."}`,
+          nextLessonButton(ui, li), [["↻ Try again", follow], ["▶ hear the slide", async () => { await tone(a, b, 2); await tone(b, a, 2); }]]);
+      }], [["▶ hear it again", async () => { await tone(a, b, 2); await tone(b, a, 2); }]]);
+    listen();
   }
 }
 
-// Word lessons: hear it, whistle it, try it; then a quiz
+// Word lessons: for each word, listen → your turn → result; then the quiz
 function words(ui, li) {
   const l = DATA.course[ui].lessons[li], items = l.items.map(t => DATA.items[t]);
   let i = 0;
   const card = $(`<div class="card">
-    <div class="row" id="chips"></div>
+    <div class="sub" id="count"></div>
     <div class="big" id="word"></div><div class="hint" id="hint"></div>
-    <canvas></canvas>
-    <p class="legend">the model whistle: <b class="m">grey</b> · yours: <b class="u">orange</b></p>
-    <div class="sub" id="meter"></div>
-    <div class="row" id="btns"></div><div id="status"></div><div id="ladder"></div><div class="sub" id="micbox"></div></div>`);
+    <canvas></canvas><div class="sub" id="meter"></div>
+    <p class="legend">the model whistle: <b class="m">grey</b> · yours: <b class="u">orange</b></p></div>`);
   app.append(card);
-  const cv = card.querySelector("canvas"), st = card.querySelector("#status");
-  const chips = card.querySelector("#chips");
-  items.forEach((it, k) => { const b = $(`<button class="chip alt">${it.text}</button>`); b.onclick = () => { i = k; draw(); }; chips.append(b); });
-  const btns = card.querySelector("#btns");
-  const B = (label, fn, cls = "") => { const b = $(`<button class="${cls}">${label}</button>`); b.onclick = async () => { btns.querySelectorAll("button").forEach(x => x.disabled = true); try { await fn(); } catch (e) { status(st, "Microphone not available: " + e.message, "bad"); } btns.querySelectorAll("button").forEach(x => x.disabled = false); }; btns.append(b); };
+  const cv = card.querySelector("canvas"), P = panel(card), st = P.st;
+  const lad = $(`<div id="ladder"></div>`); card.append(lad);
+  card.append($(`<div class="sub" id="micbox"></div>`));
   let tr = null;
   const vowelsOf = (it) => it.ph.flat().filter(p => /\d$/.test(p)).map(p => p.replace(/\d/, ""));
-  function draw() {
+  const hearBoth = async () => { await say(curItem); await new Promise(r => setTimeout(r, 300)); await playTrack(tr); };
+  function show() {
     curItem = items[i]; tr = track(curItem.ph);
-    chips.querySelectorAll("button").forEach((b, k) => b.classList.toggle("cur", k === i));
+    card.querySelector("#count").textContent = `Word ${i + 1} of ${items.length}`;
     card.querySelector("#word").textContent = curItem.text;
     card.querySelector("#hint").textContent = "vowels: " + vowelsOf(curItem).map(v => NAME[v] || v).join(" → ");
     status(st, "");
     plot(cv, modelPairs(tr), null);
-    // the ladder, in the vowel unit: where this word's vowel sits
-    const lad = card.querySelector("#ladder"); lad.innerHTML = "";
+    lad.innerHTML = "";
     if (ui === 1) {
       const vs = vowelsOf(curItem), g = $(`<div class="ladder"></div>`);
-      LADDER.forEach((v, r) => { const on = vs.includes(v) ? "on" : ""; g.append($(`<span class="${on}">${r === 0 ? "high ↑" : r === LADDER.length - 1 ? "low ↓" : ""}</span>`)); g.append($(`<span class="${on}">${NAME[v]} · ${LADDER_WORD[v]} · ${Math.round(toYou(toW(F2[v])))} Hz</span>`)); });
+      LADDER.forEach((v, r) => { const on = vs.includes(v) ? "on" : ""; g.append($(`<span class="${on}">${r === 0 ? "high ↑" : r === LADDER.length - 1 ? "low ↓" : ""}</span>`)); g.append($(`<span class="${on}">${NAME[v]} · ${LADDER_WORD[v]}</span>`)); });
       lad.append(g);
     }
+    listen();
   }
-  B("🔊 hear it", () => say(curItem));
-  B("♪ whistle it", () => playTrack(tr));
-  B("🎤 your turn", async () => {
-    await getMic();
-    status(st, "Whistle it now…");
-    const take = [], secs = tr.secs + 1.5, model = modelPairs(tr);
-    await capture(secs, (t, hz) => { take.push([t, hz]); plot(cv, model, take, { secs, dot: hz ? [t, hz] : null }); });
-    // slide your take so its first sound lines up with the model's
+  const listen = () => P.go("Step 1 · Listen", `Press play: you'll hear <b>“${curItem.text}”</b> spoken, then whistled. Watch the grey line: that's the whistle's ups and downs.`,
+    ["▶ Play", async () => { await hearBoth(); yourTurn(); }]);
+  const yourTurn = () => P.go("Step 2 · Your turn", "After the beep, whistle it, copying the ups and downs. Your line appears in orange.",
+    ["🎤 Whistle after the beep", tryIt], [["▶ hear it again", hearBoth], ["♪ whistle only", () => playTrack(tr)]]);
+  async function tryIt() {
+    const model = modelPairs(tr), secs = tr.secs + 1.5;
+    const take = await recordFor(secs, st, (t, hz, tk) => plot(cv, model, tk, { secs, dot: hz ? [t, hz] : null }));
     const c = clean(take), first = c.find(p => p[1]);
-    if (!first) { status(st, "I didn't hear a whistle. Try closer to the mic.", "warn"); return; }
+    if (!first) { status(st, "I didn't hear a whistle. While you whistle, the bar under the plot should turn <b>green</b>; if it doesn't, pick another microphone at the bottom.", "warn"); return; }
     const m0 = model.find(p => p[1])[0], shifted = c.map(([t, h]) => [t - first[0] + m0, h]).filter(p => p[0] >= 0);
     plot(cv, model, shifted);
     const score = shapeScore(model, shifted);
-    if (score === null) { status(st, "Too short to judge; try again.", "warn"); return; }
+    if (score === null) { status(st, "That was too short to judge. Try again, a little longer.", "warn"); return; }
     const k = `${lessonKey(ui, li)}:${curItem.text}`; S.best[k] = Math.max(S.best[k] ?? 0, score); save();
-    status(st, `Shape match ${score}/100 (best ${S.best[k]}). ${score >= 70 ? "Good: that's the shape." : score >= 45 ? "Close. Listen to the model again and copy the ups and downs." : "Listen again; follow the grey line's ups and downs, not the exact notes."}`, score >= 70 ? "ok" : "warn");
-  }, "go");
-  B("next ▶", () => { i = (i + 1) % items.length; draw(); }, "alt");
-  if (l.quiz) B("quiz", () => quiz(ui, li), "alt");
-  draw();
+    const last = i === items.length - 1;
+    const verdict = score >= 70 ? "Good: that's the shape." : score >= 45 ? "Close. Copy the ups and downs a bit more." : "Not yet; listen again and follow the grey line's ups and downs.";
+    P.go("Step 3 · How it went", `Shape match <b>${score}/100</b>. ${verdict}`,
+      last ? (l.quiz ? ["Now the quiz ▶", () => quiz(ui, li)] : nextLessonButton(ui, li)) : [`Next word: “${items[i + 1].text}” ▶`, () => { i++; show(); }],
+      [["↻ Try again", yourTurn], ["▶ hear it again", hearBoth]]);
+  }
+  show();
 }
 
 function quiz(ui, li) {
+  window.scrollTo(0, 0);
   const l = DATA.course[ui].lessons[li], pool = l.items.map(t => DATA.items[t]);
   const N = Math.min(6, pool.length + 2);
   let q = 0, right = 0, last = null;
   app.innerHTML = ""; app.append(header(ui, li));
-  const card = $(`<div class="card"><h3>Quiz: which one was whistled?</h3><p class="sub">Only the whistle. Then you'll hear it spoken.</p>
-    <div class="row" id="ctl"></div><div class="row" id="opts"></div><div id="status"></div></div>`);
+  const card = $(`<div class="card"><h3>Quiz: which word was whistled?</h3>
+    <p class="say">You'll hear <b>only the whistle</b>. Pick the word it was; then you'll hear it spoken.</p>
+    <div class="sub" id="qn"></div><div class="row" id="opts"></div><div class="row extra" id="ctl"></div><div id="status"></div></div>`);
   app.append(card);
   const st = card.querySelector("#status"), opts = card.querySelector("#opts"), ctl = card.querySelector("#ctl");
   let ans = null, tr = null;
-  const again = $(`<button class="alt">♪ hear it again</button>`); again.onclick = () => playTrack(tr); ctl.append(again);
+  const again = $(`<button class="alt chip">▶ hear the whistle again</button>`); again.onclick = () => playTrack(tr); ctl.append(again);
   async function ask() {
     if (q >= N) {
       const score = Math.round(100 * right / N); finish(ui, li, score);
-      status(st, `Done: ${right} of ${N} right (${score}).`, score >= 60 ? "ok" : "warn");
-      opts.innerHTML = ""; const b = $(`<button class="go">back to the course</button>`); b.onclick = showMap; opts.append(b);
-      const r = $(`<button class="alt">practice this lesson</button>`); r.onclick = () => openLesson(ui, li); opts.append(r);
+      card.querySelector("#qn").textContent = "";
+      status(st, `Done: <b>${right} of ${N}</b> right. ${score >= 60 ? "Lesson complete." : "Lesson marked done; come back to practise any time."}`, score >= 60 ? "ok" : "warn");
+      opts.innerHTML = ""; ctl.innerHTML = "";
+      const [lab, fn] = nextLessonButton(ui, li), b = $(`<button class="primary">${lab}</button>`); b.onclick = fn; opts.append(b);
+      const r = $(`<button class="alt chip">↻ practise this lesson again</button>`); r.onclick = () => openLesson(ui, li); ctl.append(r);
       return;
     }
     do ans = pool[Math.floor(Math.random() * pool.length)]; while (pool.length > 1 && ans === last);
     last = ans; curItem = ans; tr = track(ans.ph);
     const choices = [ans, ...pool.filter(x => x !== ans).sort(() => Math.random() - 0.5).slice(0, 3)].sort(() => Math.random() - 0.5);
-    status(st, `Question ${q + 1} of ${N}`);
+    card.querySelector("#qn").textContent = `Question ${q + 1} of ${N}: listen…`;
+    status(st, "");
     opts.innerHTML = "";
     choices.forEach(c => {
-      const b = $(`<button class="alt" style="min-width:130px">${c.text}</button>`);
+      const b = $(`<button class="alt" style="min-width:130px;font-size:18px">${c.text}</button>`);
       b.onclick = async () => {
         opts.querySelectorAll("button").forEach(x => x.disabled = true);
         const ok = c === ans; if (ok) right++;
         b.style.borderColor = ok ? "#5fbf7a" : "#d9665b";
         [...opts.children].find(x => x.textContent === ans.text).style.borderColor = "#5fbf7a";
-        status(st, ok ? "Right." : `It was “${ans.text}”.`, ok ? "ok" : "bad");
-        await say(ans); q++; setTimeout(ask, 700);
+        status(st, ok ? "Right!" : `It was “${ans.text}”.`, ok ? "ok" : "bad");
+        await say(ans); q++; setTimeout(ask, 800);
       };
       opts.append(b);
     });
     await playTrack(tr);
+    card.querySelector("#qn").textContent = `Question ${q + 1} of ${N}: which word was it?`;
   }
-  ask();
+  // the first whistle needs a click to be allowed to play
+  opts.innerHTML = ""; const go = $(`<button class="primary">▶ Start the quiz</button>`); go.onclick = () => { ctx(); ask(); }; opts.append(go);
 }
 
 fetch(BASE + "course.json").then(r => r.json()).then(d => { DATA = d; showMap(); })
