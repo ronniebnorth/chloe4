@@ -1,0 +1,6 @@
+The spoken lines in this folder (line01.mp3 ... line10.mp3) were made with Piper text-to-speech
+(https://github.com/rhasspy/piper) and its Turkish voice tr_TR-dfki-medium, trained on the DFKI
+dataset (https://github.com/marytts/dfki-ot-data/). That voice is licensed CC BY-NC-SA 4.0
+(https://creativecommons.org/licenses/by-nc-sa/4.0/), so these clips are too: credit as above,
+non-commercial use only, share alike. The second speaker's lines are the same voice raised 6%.
+The rest of Chloe is MIT-licensed; this folder is the exception.
