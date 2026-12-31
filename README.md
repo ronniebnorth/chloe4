@@ -148,6 +148,53 @@ Fair framing: the diatonic bright-to-dark order is long-standing teaching, and s
 
 **Felt brightness (BRIGHT FEEL).** Judging a move by the notes the ear is still holding, not only by the root, has relatives in music cognition: echoic-memory models of tonal context in which each pitch fades over a second or two (Marc Leman), pitch salience (Richard Parncutt), and expectation built from recent notes (David Huron, *Sweet Anticipation*, 2006). Smooth one-note moves between scales are studied as voice leading (Dmitri Tymoczko, *A Geometry of Music*, 2011). No source was found that combines these the way Chloe does: brightness measured against a fading memory of the melody, a journey that prefers hidden moves near its target and felt ones far from it, and a root-to-felt slider that can wander on its own.
 
+## Embedding Chloe
+
+Chloe can play inside another web page and be steered by it: a simulation, an artwork, any site. The
+first example is [Russell's cube](https://rnorth.com/sims/russells-cube.html), step 4, where drawing two
+cones together plays bright modes and letting them spread plays dark ones.
+
+**Terms for embedding the hosted Chloe** (ronniebnorth.github.io/chloe4):
+
+- Free to embed, for anyone, with the credit **"Music: Chloe by Ronnie North"** visible on the page, linked to
+  https://ronniebnorth.github.io/chloe4/.
+- For commercial use (a paid product, an ad, a client's site), please ask first: open an issue on this repository.
+- The hosted copy comes with no promise that it stays up or unchanged. To depend on it, run your own copy.
+
+**The code** is MIT licensed (see `LICENSE`): you may copy, change and run it, commercially too, as long as
+the copyright notice stays. The terms above are about using the copy hosted here. Some things Chloe uses have
+their own terms: the Sky journey's aircraft data (adsb.fi) is for non-commercial use only, and the instrument
+samples and models carry their own licenses. Check those before commercial use.
+
+**How to embed it.** Put Chloe in a frame, then send it messages:
+
+```html
+<iframe id="chloe" allow="autoplay" title="Chloe"
+        src="https://ronniebnorth.github.io/chloe4/?view=studio&f=hep-6"></iframe>
+<script>
+  const chloe = document.getElementById("chloe").contentWindow;
+  addEventListener("message", (e) => {
+    if (e.source !== chloe || e.data?.chloe !== 1) return;
+    if (e.data.type === "ready") chloe.postMessage({ chloe: 1, type: "play" }, "*");
+    if (e.data.type === "pick") console.log("Chloe is playing", e.data.name, e.data.b);
+  });
+  // brightness 0-1; the seven modes run from 0.40 (Locrian) to 0.60 (Lydian), 0.50 is Dorian
+  function setBrightness(v) { chloe.postMessage({ chloe: 1, type: "bright", v }, "*"); }
+</script>
+```
+
+| Message to Chloe | What it does |
+| --- | --- |
+| `{chloe: 1, type: "play"}` | Starts Chloe's Auto, with no journey, so the host steers |
+| `{chloe: 1, type: "bright", v}` | Sets the brightness target, 0 to 1; she moves to the nearest scale within about 1.5 s |
+| `{chloe: 1, type: "stop"}` | Stops |
+
+Chloe sends `{chloe: 1, type: "ready"}` when she has loaded, and `{chloe: 1, type: "pick", name, b, target}`
+each time she changes scale. `f=hep-6` in the address limits her to the seven modes; leave it out for every
+scale. Browsers start sound only after a click: start Chloe from a button on your page, or click once inside
+her frame. Adding a changing number to the address (`&_=` plus the time) makes sure visitors get the current
+Chloe and not an old cached copy.
+
 ## Support
 
 If you find Chloe useful, consider leaving a tip:
