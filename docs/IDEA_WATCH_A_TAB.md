@@ -31,6 +31,11 @@ not been changed, and the listener grants it each time.
 
 ## Controls (sensitivity)
 
+Who sets them (Ronnie, 2026-12-31: "I'm not sure normal users need to be playing with the sound"): visitors
+to a page that embeds Chloe get only Sound on / off. The builder sets sensitivity once, in the host page's
+config (for example `chloe: { range: 0.5, hits: "few" }`), tuned to that page's pictures. Only in tab
+watching, where the listener picks an unknown tab, do these controls appear, in Chloe's own panel.
+
 - **Range:** how far the picture can move the music, from a gentle lean around the centre to the whole
   ladder. The cube watcher uses the seven modes' full range.
 - **Hits:** how big a change counts as a cut (off, few, many).
