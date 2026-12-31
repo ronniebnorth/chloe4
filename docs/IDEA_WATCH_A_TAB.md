@@ -2,7 +2,7 @@
 
 2026-12-31 · Ronnie · written with Claude Code (Claude Opus 5.5)
 
-Status: idea, not built.
+Status: built 2026-12-31 as the Tab journey (src/tabwatch.js). The share picker itself is untested by machine (headless Chrome cannot share); the watching was tested with a stand-in stream.
 
 ## What
 

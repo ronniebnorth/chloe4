@@ -17,6 +17,7 @@ import { wind, windVals, windHistoryAt, pushWindHistory, fetchWind, findPlace, s
 import { waitVals, waitPhase, waitPattern, waitDroneMix, waitThirdFreq, waitJetNow, jetWhineBase, WAIT_VOICE, WAIT_DROP_MIN, WAIT_DROP_MAX } from "./wait.js";
 import * as S24 from "./scale24.js";
 import { renderString, renderTarafString, tarafCoupling, tarafTuning } from "./sitar.js";
+import { tab, tabVals, startTab, stopTab, saveTabPrefs } from "./tabwatch.js";
 import { cineBus, boom as cineBoom, braam as cineBraam, riser as cineRiser, downer as cineDowner } from "./cinematic.js";
 import { HYMN_SUN, hymnNotes } from "./hymns.js";
 import { WHISTLE_LINES, whistle, loadLine, speakLine } from "./whistle.js";
@@ -3386,6 +3387,10 @@ JOURNEYS.sky = { label: "sky", sky: true, steady: true, home: up12(1709),
 JOURNEYS.video = { label: "video", drawn: true, video: true, steady: true, home: up12(1709),
   tip: "Chloe scores your video. Choose or drop a video and Chloe watches it: its light and motion become the line (bright and busy = brighter, faster, drier; dark and still = darker, slower, deeper; invert flips it), every cut gets a hit (the biggest the gong), and it listens to the video's own sound: while people talk the music makes room for them, and their tone of voice steers it (lively = brighter, calm = darker). The video's sound plays along. Press play on the video; save with music downloads the video with everything on it. Each part has its own on/off switch. The video never leaves your computer.",
   at: (f) => drawnVals(video.line, f) };
+// Tab: Chloe watches a shared tab live (tabwatch.js): its light and motion play her, cuts get hits
+JOURNEYS.tab = { label: "tab", tabw: true, steady: true, home: up12(1709),
+  tip: "Chloe watches any tab, live: a web page, a video, a game, a simulation. Press play and your browser asks which tab to share; Chloe reads a tiny 64 × 36 copy of it four times a second (nothing leaves your computer). Bright and busy = brighter, faster, drier; dark and still = darker, slower, deeper. A sudden big change, like a cut, gets a hit. Range: how far the picture can move the music. Hits: how big a change counts as a cut. Stop sharing (the browser's own bar) or stop to end it. Sharing a single tab works in Chrome and Edge; Firefox shares a window or the screen.",
+  at: () => tabVals() };
 const ENDLESS_WINDOW = 40 * 60000;   // how much of Endless a card or the stage draws
 const JOURNEY_MINS  = [5, 15, 30, 60];
 // Sleep timer: stop after this many minutes, fading out over the last SLEEP_FADE seconds
@@ -3400,6 +3405,7 @@ const RIFF_BPM = 116, RIFF_ROOT = 4, RIFF_BARS = 2, RIFF_GAIN = 0.6, RIFF_PRE = 
 const journeyAt = (j, f, run) => {
   if (j.endless) return j.at(f * ENDLESS_WINDOW);
   if (j.wait) return j.at(f, run?.drop);
+  if (j.tabw) return j.at();
   if (j.drawn || j.sky) return j.at(f);
   if (j.live) return { ...j.at(Date.now()), b: windHistoryAt(f), tn: undefined };   // cards and the stage: the last 10 minutes of wind (no hill)
   if (j.survey) return j.at(f * (run?.mins ?? 30) * 60000, run?.seed);   // a card draws a 30-minute run; the stage, this one
@@ -4415,6 +4421,7 @@ export default function Chloe() {
   // boom | braam | riser | downer | gong | cut (and v 0..1) plays a cinematic hit now (a riser lands
   // `riser` seconds later, as told in "ready"). Chloe answers each pick with {chloe:1, type:"pick",
   // name, b, target}. Nothing else is accepted.
+  const [tabTick, setTabTick] = useState(0);
   const kickAutoRef = useRef(null);
   const embedTightRef = useRef(false);
   const embedRef = useRef(null);
@@ -4451,9 +4458,14 @@ export default function Chloe() {
       else if (d.type === "hit" && typeof d.kind === "string") E.hit(d.kind, Number.isFinite(d.v) ? Math.min(1, Math.max(0.05, d.v)) : 1);
     };
     window.addEventListener("message", on);
+    tab.onCut = (v) => { const E = embedRef.current; E.hit("cut", v); if (v >= 0.95) E.hit("gong", 0.8); setTabTick(t => t + 1); };
+    tab.onEnd = () => { setAutoOn(false); setTabTick(t => t + 1); };
+    tab.onShift = () => { const now = Date.now(); if (kickAutoRef.current && now - (embedRef.tabKick || 0) > 4000) { embedRef.tabKick = now; kickAutoRef.current(); } };
     if (window.parent !== window) { try { window.parent.postMessage({ chloe: 1, type: "ready", riser: CINE_RISER }, "*"); } catch {} }
     return () => window.removeEventListener("message", on);
   }, []);
+  // Tab: stop sharing as soon as the tab journey isn't playing
+  useEffect(() => { if (tab.on && !(autoOn && journey === "tab")) { stopTab(); setTabTick(t => t + 1); } }, [autoOn, journey]);
   const startArc = () => {
     const now = Date.now();
     setArc({ ...arcCfg, startMs: now, from: null, to: null, rows: [], lastLog: 0 });
@@ -4844,8 +4856,8 @@ export default function Chloe() {
       const el = vel && video.duration ? vel.currentTime * 1000 : Date.now() - J.startMs;
       // Endless never arrives; f is just where it is in the drawn window. Video: the video's own clock
       const skyNow = j.sky && skyLive();   // Sky, live: the real sky now, never arriving
-      const f = j.endless ? (el % ENDLESS_WINDOW) / ENDLESS_WINDOW : j.live ? 1 : skyNow ? 0.5 : vel && video.duration ? (vel.ended ? 1 : Math.min(1, el / (video.duration * 1000))) : Math.min(1, el / (J.mins * 60000));
-      J.vals = j.endless ? j.at(el) : j.live ? j.at(Date.now()) : skyNow ? skyLiveVals() : j.survey ? j.at(el, J.seed) : journeyAt(j, f, J);
+      const f = j.endless ? (el % ENDLESS_WINDOW) / ENDLESS_WINDOW : j.live || j.tabw ? 1 : skyNow ? 0.5 : vel && video.duration ? (vel.ended ? 1 : Math.min(1, el / (video.duration * 1000))) : Math.min(1, el / (J.mins * 60000));
+      J.vals = j.tabw ? j.at() : j.endless ? j.at(el) : j.live ? j.at(Date.now()) : skyNow ? skyLiveVals() : j.survey ? j.at(el, J.seed) : journeyAt(j, f, J);
       // Wind's moonlight: the live moon (the sun by day) sets the colour, the wind moves it half as far either side
       if (j.live && wind.moon && wind.lat !== null) J.vals = { ...J.vals, b: Math.min(1, Math.max(0, skyLiveVals().b + 0.5 * (J.vals.b - 0.51))) };
       if (j.live && (J.n = (J.n ?? -1) + 1) % 5 === 0) pushWindHistory(J.vals.b);
@@ -4891,12 +4903,12 @@ export default function Chloe() {
       if (J.peakAt !== null && !J.peakStruck && f >= J.peakAt) { J.peakStruck = true; strikeTam(0.32); }
       // A video fades out over its last 1.5 s, so the music ends with the picture
       const vEnd = vel && video.duration > 6 && el >= video.duration * 1000 - 1500;
-      if (!j.endless && !j.live && !skyNow && (f >= 1 || vEnd) && !J.arrived) {
+      if (!j.endless && !j.live && !j.tabw && !skyNow && (f >= 1 || vEnd) && !J.arrived) {
         J.arrived = true;
         if (j.video) { if (J.run) J.run.end = Date.now(); endVideo(J); }
         else if (recordingRef.current) endJourney(J, j);
       }
-      setJourneyNow({ el, f, tone: J.tone, arrived: J.arrived, ending: J.ending, endless: !!j.endless || !!j.live || skyNow, live: !!j.live, skyLive: skyNow, survey: !!j.survey });
+      setJourneyNow({ el, f, tone: J.tone, arrived: J.arrived, ending: J.ending, endless: !!j.endless || !!j.live || !!j.tabw || skyNow, live: !!j.live, tab: !!j.tabw, skyLive: skyNow, survey: !!j.survey });
     };
     tick();
     const id = setInterval(tick, j.video ? 250 : j.whistle || j.vortex ? 200 : 1000);   // reels are short: follow the video closely
@@ -9717,11 +9729,13 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
       byzantine: "Greek Orthodox chant: voices singing over a held low note (the ison).",
       vortex: "A gentle spiral of sound on each ear, drawing inward to meet in the middle. Headphones.",
       whistle: "Whistled Turkish: two people call across a valley, each line spoken, then whistled. For both hemispheres.",
+      tab: "Chloe watches any tab live: a page, a video, a game, a sim. Its light and motion play the music.",
       spiral: "Chinese pentatonic in pure fifths, the key climbing a fifth at a time and slowly drifting. Gongs mark each move.",
     };
     const play = () => {
       wake();
       if (J === "video" && !video.url) { setVideoBusy("choose a video first"); return; }
+      if (J === "tab" && !tab.on) { startTab().then(ok => { setTabTick(t => t + 1); if (ok) play(); }); return; }
       if (J === "sky" && skyNeedsPlace(sky.mode) && wind.lat === null) { setWindBusy("set a place first (or choose month, which needs none)"); return; }
       if (J === "sky") { buildSky(); setSkyTick(t => t + 1); if (!sky.ok) return; }
       track(`listen/play/${J}`);
@@ -9923,7 +9937,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
               {playingNow && sel ? (morphSemis ? <><span style={{ color: JOURNEY_COLOR }}>→ </span>{selName || sel.id}</> : (selName || sel.id)) : ""}
             </span>
             <span style={{ color: JOURNEY_COLOR, fontVariantNumeric: "tabular-nums" }}>
-              {journeyNow && J === "video" ? (journeyNow.ending ? "ending…" : `${mmss(journeyNow.el)} / ${mmss(video.duration * 1000)}${journeyNow.tone != null ? ` · voice: ${toneWord(journeyNow.tone)}` : ""}`) : journeyNow ? (journeyNow.live ? `${mmss(journeyNow.el)} · live wind${tempestLive() ? ` ${Math.round(tempest.speed)} km/h (Tempest)` : wind.speed !== null ? ` ${Math.round(wind.speed)} km/h` : ""}` : journeyNow.endless ? `${mmss(journeyNow.el)} · ${journeyNow.skyLive ? "live sky" : "endless"}` : journeyNow.ending ? "ending…" : journeyNow.arrived ? (journeyNow.survey ? `${mmss(journeyNow.el)} · still shuffling` : "arrived") : `${mmss(journeyNow.el)} / ${journeyMins}:00`) : ""}
+              {journeyNow && J === "video" ? (journeyNow.ending ? "ending…" : `${mmss(journeyNow.el)} / ${mmss(video.duration * 1000)}${journeyNow.tone != null ? ` · voice: ${toneWord(journeyNow.tone)}` : ""}`) : journeyNow ? (journeyNow.tab ? `${mmss(journeyNow.el)} · ${tab.on ? "watching " + tab.name : "not sharing"}` : journeyNow.live ? `${mmss(journeyNow.el)} · live wind${tempestLive() ? ` ${Math.round(tempest.speed)} km/h (Tempest)` : wind.speed !== null ? ` ${Math.round(wind.speed)} km/h` : ""}` : journeyNow.endless ? `${mmss(journeyNow.el)} · ${journeyNow.skyLive ? "live sky" : "endless"}` : journeyNow.ending ? "ending…" : journeyNow.arrived ? (journeyNow.survey ? `${mmss(journeyNow.el)} · still shuffling` : "arrived") : `${mmss(journeyNow.el)} / ${journeyMins}:00`) : ""}
               {journeyNow && J === "sky" && !journeyNow.ending && sky.ok ? ` · ${skyWordsAt(journeyNow.f)}` : ""}
               {sleepLeft !== null && (sleepLeft <= SLEEP_FADE * 1000 ? " · fading out…" : ` · sleep in ${mmss(sleepLeft)}`)}
             </span>
@@ -10077,6 +10091,25 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
         )}
 
         {/* Video: choose one, how the line is made, save with music */}
+        {J === "tab" && (
+          <div style={{ width: "100%", maxWidth: 720, marginTop: 14, padding: "12px 14px", border: `1px solid ${JOURNEY_COLOR}55`, borderRadius: 8, background: K.bg2 }} data-tab={tabTick}>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
+              <span style={{ color: JOURNEY_COLOR, fontSize: 11, letterSpacing: 2 }}>TAB</span>
+              <span style={{ color: K.t1, fontSize: 12 }}>{tab.on ? `watching ${tab.name}${tab.cuts ? ` · ${tab.cuts} hit${tab.cuts === 1 ? "" : "s"}` : ""}` : tab.err || "press play, then pick a tab to share"}</span>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
+              <span style={{ color: K.t2, fontSize: 11 }} title="How far the picture can move the music">range:</span>
+              {[[0.3, "gentle"], [0.6, "medium"], [1, "full"]].map(([v, l]) => <button key={l} onClick={() => { tab.range = v; saveTabPrefs(); setTabTick(t => t + 1); }}
+                title={v === 1 ? "The picture can move the music across the whole range" : v === 0.3 ? "A gentle lean either side of the centre" : "About half the range"} style={chip(tab.range === v)}>{l}</button>)}
+              <span style={{ color: K.t2, fontSize: 11, marginLeft: 8 }} title="How big a change in the picture counts as a cut">hits:</span>
+              {["off", "few", "many"].map(v => <button key={v} onClick={() => { tab.hits = v; saveTabPrefs(); setTabTick(t => t + 1); }}
+                title={v === "off" ? "No hits: the music only follows the picture" : v === "few" ? "Only big, sudden changes (at most one every 2.5 s)" : "Smaller changes too (at most one every 1.2 s)"} style={chip(tab.hits === v)}>{v}</button>)}
+              <button onClick={() => { tab.invert = !tab.invert; saveTabPrefs(); setTabTick(t => t + 1); }}
+                title="Normally a bright, busy picture plays bright music. Inverted, it plays dark." style={{ ...chip(tab.invert), marginLeft: 8 }}>{tab.invert ? "inverted: bright = dark" : "bright = bright"}</button>
+            </div>
+            <div style={{ color: K.t2, fontSize: 10, marginTop: 8, lineHeight: 1.5 }}>Your browser asks which tab to share. Chloe reads a tiny 64 × 36 copy of it four times a second; nothing leaves your computer. Chrome and Edge can share one tab; Firefox shares a window or the screen. A page that flashes a lot will hit often: set hits to few or off.</div>
+          </div>
+        )}
         {J === "video" && (
           <div style={{ width: "100%", maxWidth: 720, marginTop: 14, padding: "12px 14px", border: `1px solid ${JOURNEY_COLOR}55`, borderRadius: 8, background: K.bg2 }} data-video={videoTick}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
