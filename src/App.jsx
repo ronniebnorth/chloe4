@@ -4409,6 +4409,39 @@ export default function Chloe() {
     overrideTargetRef.current = v; setOverrideTarget(v);
     brightnessLockedRef.current = false; setBrightnessLocked(false);
   };
+  // Embed: another page (a sim, any site) can play Chloe in a frame and steer it with postMessage.
+  // {chloe:1, type:"bright", v:0..1} sets the brightness target (normalized; the seven modes run
+  // 0.40 Locrian to 0.60 Lydian); "play" starts Auto with no journey; "stop" stops. Chloe answers
+  // each pick with {chloe:1, type:"pick", name, b, target}. Nothing else is accepted.
+  const kickAutoRef = useRef(null);
+  const embedTightRef = useRef(false);
+  const embedRef = useRef(null);
+  embedRef.current = {
+    bright: (v) => {
+      const prev = overrideTargetRef.current;
+      embedTightRef.current = true; setLeadTarget(v);
+      // pick now, at most every 1.5 s; a change inside that wait is picked when it ends (so the last value is always heard)
+      if (!kickAutoRef.current || (prev !== null && Math.abs(v - prev) <= 0.015 && !embedRef.pending)) return;
+      const wait = 1500 - (Date.now() - (embedRef.lastKick || 0));
+      clearTimeout(embedRef.pending);
+      embedRef.pending = setTimeout(() => { embedRef.pending = null; embedRef.lastKick = Date.now(); kickAutoRef.current?.(); }, Math.max(0, wait));
+    },
+    play: () => { getCtx(); setJourney("off"); setDemoOn(false); setAutoOn(true); },
+    stop: () => { setAutoOn(false); },
+  };
+  useEffect(() => {
+    const on = (e) => {
+      const d = e.data;
+      if (!d || typeof d !== "object" || d.chloe !== 1) return;
+      const E = embedRef.current;
+      if (d.type === "bright" && Number.isFinite(d.v)) E.bright(Math.min(1, Math.max(0, d.v)));
+      else if (d.type === "play") E.play();
+      else if (d.type === "stop") E.stop();
+    };
+    window.addEventListener("message", on);
+    if (window.parent !== window) { try { window.parent.postMessage({ chloe: 1, type: "ready" }, "*"); } catch {} }
+    return () => window.removeEventListener("message", on);
+  }, []);
   const startArc = () => {
     const now = Date.now();
     setArc({ ...arcCfg, startMs: now, from: null, to: null, rows: [], lastLog: 0 });
@@ -9017,7 +9050,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
       if (!entry && brightTarget !== null) {
         const catFlat = catalogue.map(e => ({ familyId: e.fam.id, modeIdx: e.modeIdx, pattern: e.fam.modes[e.modeIdx] }));
         // A set target (slider, lock, arc) is held tighter than EEG wandering
-        const tol = override !== null ? BRIGHTNESS_CONFIG.randomTolerance : BRIGHTNESS_CONFIG.randomTolerance * 2;
+        const tol = override !== null ? (embedTightRef.current ? 0.017 : BRIGHTNESS_CONFIG.randomTolerance) : BRIGHTNESS_CONFIG.randomTolerance * 2;   // embed: the nearest scale, so the host is heard exactly
         const picked = randomAtBrightness(brightTarget, tol, catFlat, cur?.pattern, BRIGHTNESS_CONFIG)
           ?? findClosestScale(brightTarget, catFlat, cur?.pattern, BRIGHTNESS_CONFIG);
         if (picked) {
@@ -9043,6 +9076,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
       // (picking the scale already playing would restart the arpeggio)
       if (!(waitRun || india) || cur?.pattern !== entry.pat) pick(entry.fam, entry.modeIdx, entry.fam.modes[entry.modeIdx]);
       window.__chloePick = { home: HOME, target: jb ?? brightTarget, b: isOutsideId(entry.fam.id) ? null : normalizedBrightness(entry.pat), name: KNOWN[entry.pat] || entry.fam.id };   // console / tests
+      if (window.parent !== window) { try { window.parent.postMessage({ chloe: 1, type: "pick", ...window.__chloePick }, "*"); } catch {} }   // embed: tell the host page
       const _al = autoLocksRef.current;
       if (waitRun && _al.chordVoice) setChordVoice(chordVoice);
       const J0 = journeyRef.current;
@@ -9227,8 +9261,11 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
     };
 
     const laterTs = [];
+    // Embed: a page that sets the brightness target can ask for the next pick now
+    kickAutoRef.current = () => { if (cancelled) return; clearTimeout(timeout); pickNext(); };
     pickNext();
     return () => {
+      kickAutoRef.current = null;
       cancelled = true; clearTimeout(timeout); clearTimeout(burstT); laterTs.forEach(clearTimeout); beatRestRef.current = 0;
       if (burstHome !== null) setBpm(burstHome);
     };
