@@ -5267,7 +5267,15 @@ export default function Chloe() {
     const fam = FAMILIES.find(f => f.id === famId);
     if (fam) setExpanded(p => { const s = new Set(p); s.add(grpKey(fam)); return s; });
     // Small delay so the row has rendered before scrolling
-    setTimeout(() => selRowRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+    setTimeout(() => {
+      const row = selRowRef.current;
+      if (!row) return;
+      if (window.parent === window) { row.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      // In a frame, scrollIntoView would also scroll the host page: scroll only the list itself
+      let box = row.parentElement;
+      while (box && !/(auto|scroll)/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      if (box) box.scrollTo({ top: row.offsetTop - box.offsetTop - box.clientHeight / 2 + row.clientHeight / 2, behavior: "smooth" });
+    }, 80);
   }, [sel, autoOn, demoOn]);
   const [theme,      setTheme]      = useState(() => localStorage.getItem("chloe-theme") || "dark");
   const [centerTab,  setCenterTab]  = useState("viz");
