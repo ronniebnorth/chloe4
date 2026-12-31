@@ -3389,7 +3389,7 @@ JOURNEYS.video = { label: "video", drawn: true, video: true, steady: true, home:
   at: (f) => drawnVals(video.line, f) };
 // Tab: Chloe watches a shared tab live (tabwatch.js): its light and motion play her, cuts get hits
 JOURNEYS.tab = { label: "tab", tabw: true, steady: true, home: up12(1709),
-  tip: "Chloe watches any tab, live: a web page, a video, a game, a simulation. Press play and your browser asks which tab to share; Chloe reads a tiny 64 × 36 copy of it four times a second (nothing leaves your computer). Bright and busy = brighter, faster, drier; dark and still = darker, slower, deeper. A sudden big change, like a cut, gets a hit. Range: how far the picture can move the music. Hits: how big a change counts as a cut. Stop sharing (the browser's own bar) or stop to end it. Sharing a single tab works in Chrome and Edge; Firefox shares a window or the screen.",
+  tip: "Chloe watches any tab, live: a web page, a video, a game, a simulation. Press play and your browser asks which tab to share; Chloe reads a tiny 64 × 36 copy of it four times a second (nothing leaves your computer). Bright and busy = brighter, faster, drier; dark and still = darker, slower, deeper. A sudden big change, like a cut, gets a hit. Range: how far the picture can move the music. Hits: how big a change counts as a cut. Stop sharing (the browser's own bar) or stop to end it. Sharing a single tab works in Chrome and Edge; Firefox shares a window or the screen. Or watch: camera, and your webcam plays her: your movement most (still = darker and slower, moving = brighter and busier), the room's light a little, a sudden gesture a hit. Only light and movement are read, nothing about faces, and nothing leaves your computer.",
   at: () => tabVals() };
 const ENDLESS_WINDOW = 40 * 60000;   // how much of Endless a card or the stage draws
 const JOURNEY_MINS  = [5, 15, 30, 60];
@@ -9729,7 +9729,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
       byzantine: "Greek Orthodox chant: voices singing over a held low note (the ison).",
       vortex: "A gentle spiral of sound on each ear, drawing inward to meet in the middle. Headphones.",
       whistle: "Whistled Turkish: two people call across a valley, each line spoken, then whistled. For both hemispheres.",
-      tab: "Chloe watches any tab live: a page, a video, a game, a sim. Its light and motion play the music.",
+      tab: "Chloe watches any tab live (a page, a video, a game, a sim) or your camera. Light and motion play the music.",
       spiral: "Chinese pentatonic in pure fifths, the key climbing a fifth at a time and slowly drifting. Gongs mark each move.",
     };
     const play = () => {
@@ -10095,10 +10095,13 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
           <div style={{ width: "100%", maxWidth: 720, marginTop: 14, padding: "12px 14px", border: `1px solid ${JOURNEY_COLOR}55`, borderRadius: 8, background: K.bg2 }} data-tab={tabTick}>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
               <span style={{ color: JOURNEY_COLOR, fontSize: 11, letterSpacing: 2 }}>TAB</span>
-              <span style={{ color: K.t1, fontSize: 12 }}>{tab.on ? `watching ${tab.name}${tab.cuts ? ` · ${tab.cuts} hit${tab.cuts === 1 ? "" : "s"}` : ""}` : tab.err || "press play, then pick a tab to share"}</span>
+              <span style={{ color: K.t1, fontSize: 12 }}>{tab.on ? `watching ${tab.name}${tab.cuts ? ` · ${tab.cuts} hit${tab.cuts === 1 ? "" : "s"}` : ""}` : tab.err || (tab.source === "camera" ? "press play, then allow the camera" : "press play, then pick a tab to share")}</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
-              <span style={{ color: K.t2, fontSize: 11 }} title="How far the picture can move the music">range:</span>
+              <span style={{ color: K.t2, fontSize: 11 }}>watch:</span>
+              {[["tab", "a tab"], ["camera", "camera"]].map(([v, l]) => <button key={v} disabled={tab.on} onClick={() => { tab.source = v; saveTabPrefs(); setTabTick(t => t + 1); }}
+                title={v === "tab" ? "Share any tab: a page, a video, a game, a sim. Its light and motion play the music." : "Your webcam: your movement plays the music (still = darker and slower, moving = brighter and busier), and the room's light a little. A sudden gesture gets a hit."} style={chip(tab.source === v)}>{l}</button>)}
+              <span style={{ color: K.t2, fontSize: 11, marginLeft: 8 }} title="How far the picture can move the music">range:</span>
               {[[0.3, "gentle"], [0.6, "medium"], [1, "full"]].map(([v, l]) => <button key={l} onClick={() => { tab.range = v; saveTabPrefs(); setTabTick(t => t + 1); }}
                 title={v === 1 ? "The picture can move the music across the whole range" : v === 0.3 ? "A gentle lean either side of the centre" : "About half the range"} style={chip(tab.range === v)}>{l}</button>)}
               <span style={{ color: K.t2, fontSize: 11, marginLeft: 8 }} title="How big a change in the picture counts as a cut">hits:</span>
@@ -10107,7 +10110,7 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
               <button onClick={() => { tab.invert = !tab.invert; saveTabPrefs(); setTabTick(t => t + 1); }}
                 title="Normally a bright, busy picture plays bright music. Inverted, it plays dark." style={{ ...chip(tab.invert), marginLeft: 8 }}>{tab.invert ? "inverted: bright = dark" : "bright = bright"}</button>
             </div>
-            <div style={{ color: K.t2, fontSize: 10, marginTop: 8, lineHeight: 1.5 }}>Your browser asks which tab to share. Chloe reads a tiny 64 × 36 copy of it four times a second; nothing leaves your computer. Chrome and Edge can share one tab; Firefox shares a window or the screen. A page that flashes a lot will hit often: set hits to few or off.</div>
+            <div style={{ color: K.t2, fontSize: 10, marginTop: 8, lineHeight: 1.5 }}>{tab.source === "camera" ? "Your browser asks to use the camera; its light shows while Chloe watches. She reads a tiny 64 × 36 copy four times a second, only light and movement, nothing about faces; nothing is saved and nothing leaves your computer." : "Your browser asks which tab to share. Chloe reads a tiny 64 × 36 copy of it four times a second; nothing leaves your computer. Chrome and Edge can share one tab; Firefox shares a window or the screen. A page that flashes a lot will hit often: set hits to few or off."}</div>
           </div>
         )}
         {J === "video" && (

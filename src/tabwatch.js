@@ -15,12 +15,13 @@ export const tab = {
   range: 0.6,             // how far the picture moves the music: 0.2 a gentle lean .. 1 the whole range
   hits: "few",            // off | few | many
   invert: false,
+  source: "tab",          // tab (screen share) | camera (the webcam: your movement plays it)
   cuts: 0,
   onCut: null, onEnd: null, onShift: null,   // onShift: the picture moved a lot, pick again now
 };
 window.__chloeTab = tab;   // console / tests
-try { const s = JSON.parse(localStorage.getItem("chloe-tab") || "{}"); if (s.range) tab.range = s.range; if (s.hits) tab.hits = s.hits; tab.invert = !!s.invert; } catch {}
-export const saveTabPrefs = () => { try { localStorage.setItem("chloe-tab", JSON.stringify({ range: tab.range, hits: tab.hits, invert: tab.invert })); } catch {} };
+try { const s = JSON.parse(localStorage.getItem("chloe-tab") || "{}"); if (s.range) tab.range = s.range; if (s.hits) tab.hits = s.hits; tab.invert = !!s.invert; if (s.source) tab.source = s.source; } catch {}
+export const saveTabPrefs = () => { try { localStorage.setItem("chloe-tab", JSON.stringify({ range: tab.range, hits: tab.hits, invert: tab.invert, source: tab.source })); } catch {} };
 
 let stream = null, el = null, timer = null, prev = null, lastCut = 0, moAvg = 0.01, shiftH = 0.5;
 const R = { lL: 1, lH: 0, mL: 1, mH: 0 };
@@ -49,7 +50,8 @@ const read = () => {
   const k = 0.004;   // the range relaxes toward the present over a few minutes
   R.lL = Math.min(L, R.lL + (R.lH - R.lL) * k); R.lH = Math.max(L, R.lH - (R.lH - R.lL) * k);
   R.mL = Math.min(M, R.mL + (R.mH - R.mL) * k); R.mH = Math.max(M, R.mH - (R.mH - R.mL) * k);
-  const x = clamp01(0.7 * (L - R.lL) / (R.lH - R.lL + 1e-6) + 0.3 * (M - R.mL) / (R.mH - R.mL + 1e-6));
+  const wl = tab.source === "camera" ? 0.3 : 0.7;   // a room's light hardly changes: on camera, movement does most of the playing
+  const x = clamp01(wl * (L - R.lL) / (R.lH - R.lL + 1e-6) + (1 - wl) * (M - R.mL) / (R.mH - R.mL + 1e-6));
   tab.h += (x - tab.h) * 0.15;   // about 1.5 s to follow, so a flickering page doesn't churn
   if (Math.abs(tab.h - shiftH) * tab.range > 0.12) { shiftH = tab.h; tab.onShift?.(); }
   const now = Date.now();
@@ -62,15 +64,18 @@ const read = () => {
 
 export async function startTab() {
   tab.err = "";
-  if (!navigator.mediaDevices?.getDisplayMedia) { tab.err = "this browser can't share a tab"; return false; }
+  const cam = tab.source === "camera", md = navigator.mediaDevices;
+  if (!(cam ? md?.getUserMedia : md?.getDisplayMedia)) { tab.err = cam ? "this browser can't use a camera" : "this browser can't share a tab"; return false; }
   try {
-    stream = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: 8 }, audio: false });
+    stream = cam ? await md.getUserMedia({ video: { width: 320, height: 180, frameRate: 8 }, audio: false })
+                 : await md.getDisplayMedia({ video: { frameRate: 8 }, audio: false });
   } catch (e) {
-    tab.err = e?.name === "NotAllowedError" ? "sharing was cancelled" : "couldn't share: " + (e?.message || e);
+    tab.err = e?.name === "NotAllowedError" ? (cam ? "the camera wasn't allowed" : "sharing was cancelled")
+            : e?.name === "NotFoundError" ? "no camera found" : "couldn't start: " + (e?.message || e);
     return false;
   }
   const track = stream.getVideoTracks()[0];
-  tab.name = track?.label || "a tab";
+  tab.name = cam ? "the camera" : track?.label || "a tab";
   track?.addEventListener("ended", () => { stopTab(); tab.onEnd?.(); });   // the browser's own "stop sharing"
   el = document.createElement("video");
   el.muted = true; el.playsInline = true; el.srcObject = stream;
