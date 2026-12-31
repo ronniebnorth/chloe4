@@ -4411,8 +4411,10 @@ export default function Chloe() {
   };
   // Embed: another page (a sim, any site) can play Chloe in a frame and steer it with postMessage.
   // {chloe:1, type:"bright", v:0..1} sets the brightness target (normalized; the seven modes run
-  // 0.40 Locrian to 0.60 Lydian); "play" starts Auto with no journey; "stop" stops. Chloe answers
-  // each pick with {chloe:1, type:"pick", name, b, target}. Nothing else is accepted.
+  // 0.40 Locrian to 0.60 Lydian); "play" starts Auto with no journey; "stop" stops; "hit" with kind
+  // boom | braam | riser | downer | gong | cut (and v 0..1) plays a cinematic hit now (a riser lands
+  // `riser` seconds later, as told in "ready"). Chloe answers each pick with {chloe:1, type:"pick",
+  // name, b, target}. Nothing else is accepted.
   const kickAutoRef = useRef(null);
   const embedTightRef = useRef(false);
   const embedRef = useRef(null);
@@ -4428,6 +4430,15 @@ export default function Chloe() {
     },
     play: () => { getCtx(); setJourney("off"); setDemoOn(false); setAutoOn(true); },
     stop: () => { setAutoOn(false); },
+    // A one-off cinematic hit on the host's cue (at most 8 in any 4 s)
+    hit: (kind, v) => {
+      const now = Date.now(), H = (embedRef.hits = (embedRef.hits || []).filter(x => now - x < 4000));
+      if (H.length >= 8) return;
+      H.push(now);
+      if (["boom", "braam", "riser", "downer"].includes(kind)) cine(kind, v);
+      else if (kind === "gong") strikeTam(0.3 * v);
+      else if (kind === "cut") { const ac = getCtx(); cutHit(ac, v, getOrCreateReverb(ac).convolver); }
+    },
   };
   useEffect(() => {
     const on = (e) => {
@@ -4437,9 +4448,10 @@ export default function Chloe() {
       if (d.type === "bright" && Number.isFinite(d.v)) E.bright(Math.min(1, Math.max(0, d.v)));
       else if (d.type === "play") E.play();
       else if (d.type === "stop") E.stop();
+      else if (d.type === "hit" && typeof d.kind === "string") E.hit(d.kind, Number.isFinite(d.v) ? Math.min(1, Math.max(0.05, d.v)) : 1);
     };
     window.addEventListener("message", on);
-    if (window.parent !== window) { try { window.parent.postMessage({ chloe: 1, type: "ready" }, "*"); } catch {} }
+    if (window.parent !== window) { try { window.parent.postMessage({ chloe: 1, type: "ready", riser: CINE_RISER }, "*"); } catch {} }
     return () => window.removeEventListener("message", on);
   }, []);
   const startArc = () => {

@@ -188,8 +188,9 @@ samples and models carry their own licenses. Check those before commercial use.
 | `{chloe: 1, type: "play"}` | Starts Chloe's Auto, with no journey, so the host steers |
 | `{chloe: 1, type: "bright", v}` | Sets the brightness target, 0 to 1; she moves to the nearest scale within about 1.5 s |
 | `{chloe: 1, type: "stop"}` | Stops |
+| `{chloe: 1, type: "hit", kind, v}` | A cinematic hit now: `boom`, `braam`, `riser` (it lands 6 s later), `downer`, `gong` or `cut`; `v` 0 to 1 is how hard. At most 8 in any 4 seconds |
 
-Chloe sends `{chloe: 1, type: "ready"}` when she has loaded, and `{chloe: 1, type: "pick", name, b, target}`
+Chloe sends `{chloe: 1, type: "ready", riser}` when she has loaded (`riser` = the seconds a riser takes to land), and `{chloe: 1, type: "pick", name, b, target}`
 each time she changes scale. `f=hep-6` in the address limits her to the seven modes; leave it out for every
 scale. Browsers start sound only after a click: start Chloe from a button on your page, or click once inside
 her frame. Adding a changing number to the address (`&_=` plus the time) makes sure visitors get the current
