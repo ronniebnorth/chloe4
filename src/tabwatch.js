@@ -27,6 +27,10 @@ let stream = null, el = null, timer = null, prev = null, lastCut = 0, moAvg = 0.
 const R = { lL: 1, lH: 0, mL: 1, mH: 0 };
 const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
 const cx = cv.getContext("2d", { willReadFrequently: true });
+// What Chloe sees, for the stage: her 64 × 36 copy in grey, the pixels that count as movement in orange
+export const tabView = document.createElement("canvas"); tabView.width = W; tabView.height = H;
+tabView.style.cssText = "height: 100%; max-width: 100%; aspect-ratio: 16 / 9; image-rendering: pixelated; opacity: 0.9";
+const vx = tabView.getContext("2d"), vimg = vx.createImageData(W, H);
 
 // The journey's values, the same mapping as a drawn line (drawn.js): bright and busy = brighter, faster,
 // drier, shorter notes. Range squeezes it toward the middle.
@@ -46,6 +50,11 @@ const read = () => {
     const y = (0.2126 * d[4 * i] + 0.7152 * d[4 * i + 1] + 0.0722 * d[4 * i + 2]) / 255;
     lum[i] = y; L += y; if (prev) M += Math.abs(y - prev[i]);
   }
+  for (let i = 0; i < n; i++) {
+    const g = lum[i] * 255, moved = prev && Math.abs(lum[i] - prev[i]) > 0.06;
+    vimg.data[4 * i] = moved ? 255 : g; vimg.data[4 * i + 1] = moved ? 150 : g; vimg.data[4 * i + 2] = moved ? 40 : g; vimg.data[4 * i + 3] = 255;
+  }
+  vx.putImageData(vimg, 0, 0);
   L /= n; M = prev ? M / n : 0; prev = lum;
   const k = 0.004;   // the range relaxes toward the present over a few minutes
   R.lL = Math.min(L, R.lL + (R.lH - R.lL) * k); R.lH = Math.max(L, R.lH - (R.lH - R.lL) * k);

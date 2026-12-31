@@ -17,7 +17,7 @@ import { wind, windVals, windHistoryAt, pushWindHistory, fetchWind, findPlace, s
 import { waitVals, waitPhase, waitPattern, waitDroneMix, waitThirdFreq, waitJetNow, jetWhineBase, WAIT_VOICE, WAIT_DROP_MIN, WAIT_DROP_MAX } from "./wait.js";
 import * as S24 from "./scale24.js";
 import { renderString, renderTarafString, tarafCoupling, tarafTuning } from "./sitar.js";
-import { tab, tabVals, startTab, stopTab, saveTabPrefs } from "./tabwatch.js";
+import { tab, tabVals, startTab, stopTab, saveTabPrefs, tabView } from "./tabwatch.js";
 import { cineBus, boom as cineBoom, braam as cineBraam, riser as cineRiser, downer as cineDowner } from "./cinematic.js";
 import { HYMN_SUN, hymnNotes } from "./hymns.js";
 import { WHISTLE_LINES, whistle, loadLine, speakLine } from "./whistle.js";
@@ -9896,6 +9896,9 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
           onDragOver={J === "video" ? e => e.preventDefault() : undefined}
           onDrop={J === "video" ? e => { e.preventDefault(); videoLoad(e.dataTransfer.files?.[0]); } : undefined}>
           {J === "video" && video.url && <video ref={videoElRef} src={video.url} muted playsInline preload="auto" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain", background: "#000" }} />}
+          {J === "tab" && tab.on && <div ref={el => { if (el && tabView.parentNode !== el) el.appendChild(tabView); }}
+            title="What Chloe sees: her 64 × 36 copy, enlarged. Orange = what counts as movement."
+            style={{ position: "absolute", inset: 0, zIndex: 1, background: "#000", display: "flex", alignItems: "center", justifyContent: "center", pointerEvents: "none" }} />}
           {J === "video" && !video.url && <div style={{ position: "absolute", top: "40%", width: "100%", textAlign: "center", color: K.txt, fontSize: 13, textShadow: "0 1px 4px #000", pointerEvents: "none" }}>drop a video here, or choose one below</div>}
           {/* Video: play right on the picture (big while stopped, a small stop in the corner while it plays) */}
           {J === "video" && video.url && !video.rec && (playingNow
