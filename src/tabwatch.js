@@ -15,13 +15,14 @@ export const tab = {
   range: 0.6,             // how far the picture moves the music: 0.2 a gentle lean .. 1 the whole range
   hits: "few",            // off | few | many
   invert: false,
-  source: "tab",          // tab (screen share) | camera (the webcam: your movement plays it)
+  source: "tab",
+  mix: 0,                 // how much the headband steers, against the picture: 0 the picture only .. 1 the headband only          // tab (screen share) | camera (the webcam: your movement plays it)
   cuts: 0,
   onCut: null, onEnd: null, onShift: null,   // onShift: the picture moved a lot, pick again now
 };
 window.__chloeTab = tab;   // console / tests
-try { const s = JSON.parse(localStorage.getItem("chloe-tab") || "{}"); if (s.range) tab.range = s.range; if (s.hits) tab.hits = s.hits; tab.invert = !!s.invert; if (s.source) tab.source = s.source; } catch {}
-export const saveTabPrefs = () => { try { localStorage.setItem("chloe-tab", JSON.stringify({ range: tab.range, hits: tab.hits, invert: tab.invert, source: tab.source })); } catch {} };
+try { const s = JSON.parse(localStorage.getItem("chloe-tab") || "{}"); if (s.range) tab.range = s.range; if (s.hits) tab.hits = s.hits; tab.invert = !!s.invert; if (s.source) tab.source = s.source; if (Number.isFinite(s.mix)) tab.mix = s.mix; } catch {}
+export const saveTabPrefs = () => { try { localStorage.setItem("chloe-tab", JSON.stringify({ range: tab.range, hits: tab.hits, invert: tab.invert, source: tab.source, mix: tab.mix })); } catch {} };
 
 let stream = null, el = null, timer = null, prev = null, lastCut = 0, moAvg = 0.01, shiftH = 0.5;
 const R = { lL: 1, lH: 0, mL: 1, mH: 0 };
@@ -33,10 +34,12 @@ tabView.style.cssText = "height: 100%; max-width: 100%; aspect-ratio: 16 / 9; im
 const vx = tabView.getContext("2d"), vimg = vx.createImageData(W, H);
 
 // The journey's values, the same mapping as a drawn line (drawn.js): bright and busy = brighter, faster,
-// drier, shorter notes. Range squeezes it toward the middle.
-export const tabVals = () => {
+// drier, shorter notes. Range squeezes the picture toward the middle. brain = the headband's brightness
+// target (0..1, null without one); mix sets how much it steers against the picture.
+export const tabVals = (brain = null) => {
   let h = tab.invert ? 1 - tab.h : tab.h;
   h = 0.5 + (h - 0.5) * tab.range;
+  if (brain !== null && tab.mix > 0) h = (1 - tab.mix) * h + tab.mix * clamp01((brain - 0.25) / 0.5);   // the same 0.25-0.75 span as the line
   const lerp = (a, b, x) => a + (b - a) * x;
   return { b: lerp(0.25, 0.75, h), t: lerp(0.75, 1.15, h), rv: lerp(0.9, 0.42, h), su: lerp(1.6, 0.85, h), e: 0 };
 };

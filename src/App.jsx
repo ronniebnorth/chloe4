@@ -3390,7 +3390,7 @@ JOURNEYS.video = { label: "video", drawn: true, video: true, steady: true, home:
 // Tab: Chloe watches a shared tab live (tabwatch.js): its light and motion play her, cuts get hits
 JOURNEYS.tab = { label: "tab", tabw: true, steady: true, home: up12(1709),
   tip: "Chloe watches any tab, live: a web page, a video, a game, a simulation. Press play and your browser asks which tab to share; Chloe reads a tiny 64 × 36 copy of it four times a second (nothing leaves your computer). Bright and busy = brighter, faster, drier; dark and still = darker, slower, deeper. A sudden big change, like a cut, gets a hit. Range: how far the picture can move the music. Hits: how big a change counts as a cut. Stop sharing (the browser's own bar) or stop to end it. Sharing a single tab works in Chrome and Edge; Firefox shares a window or the screen. Or watch: camera, and your webcam plays her: your movement most (still = darker and slower, moving = brighter and busier), the room's light a little, a sudden gesture a hit. Only light and movement are read, nothing about faces, and nothing leaves your computer.",
-  at: () => tabVals() };
+  at: (brain = null) => tabVals(brain) };
 const ENDLESS_WINDOW = 40 * 60000;   // how much of Endless a card or the stage draws
 const JOURNEY_MINS  = [5, 15, 30, 60];
 // Sleep timer: stop after this many minutes, fading out over the last SLEEP_FADE seconds
@@ -4460,7 +4460,12 @@ export default function Chloe() {
     window.addEventListener("message", on);
     tab.onCut = (v) => { const E = embedRef.current; E.hit("cut", v); if (v >= 0.95) E.hit("gong", 0.8); setTabTick(t => t + 1); };
     tab.onEnd = () => { setAutoOn(false); setTabTick(t => t + 1); };
-    tab.onShift = () => { const now = Date.now(); if (kickAutoRef.current && now - (embedRef.tabKick || 0) > 4000) { embedRef.tabKick = now; kickAutoRef.current(); } };
+    // a big move: pick now, at most every 4 s; one inside that wait is picked when it ends (never dropped)
+    tab.onShift = () => {
+      if (!kickAutoRef.current || embedRef.tabPending) return;
+      const wait = Math.max(0, 4000 - (Date.now() - (embedRef.tabKick || 0)));
+      embedRef.tabPending = setTimeout(() => { embedRef.tabPending = null; embedRef.tabKick = Date.now(); kickAutoRef.current?.(); }, wait);
+    };
     if (window.parent !== window) { try { window.parent.postMessage({ chloe: 1, type: "ready", riser: CINE_RISER }, "*"); } catch {} }
     return () => window.removeEventListener("message", on);
   }, []);
@@ -4857,9 +4862,10 @@ export default function Chloe() {
       // Endless never arrives; f is just where it is in the drawn window. Video: the video's own clock
       const skyNow = j.sky && skyLive();   // Sky, live: the real sky now, never arriving
       const f = j.endless ? (el % ENDLESS_WINDOW) / ENDLESS_WINDOW : j.live || j.tabw ? 1 : skyNow ? 0.5 : vel && video.duration ? (vel.ended ? 1 : Math.min(1, el / (video.duration * 1000))) : Math.min(1, el / (J.mins * 60000));
-      J.vals = j.tabw ? j.at() : j.endless ? j.at(el) : j.live ? j.at(Date.now()) : skyNow ? skyLiveVals() : j.survey ? j.at(el, J.seed) : journeyAt(j, f, J);
+      J.vals = j.tabw ? j.at(eegBrainTarget(eegDataRef.current, BRIGHTNESS_CONFIG)) : j.endless ? j.at(el) : j.live ? j.at(Date.now()) : skyNow ? skyLiveVals() : j.survey ? j.at(el, J.seed) : journeyAt(j, f, J);
       // Wind's moonlight: the live moon (the sun by day) sets the colour, the wind moves it half as far either side
       if (j.live && wind.moon && wind.lat !== null) J.vals = { ...J.vals, b: Math.min(1, Math.max(0, skyLiveVals().b + 0.5 * (J.vals.b - 0.51))) };
+      if (j.tabw && J.vals && Math.abs(J.vals.b - (J.kickB ?? J.vals.b)) > 0.06) { J.kickB = J.vals.b; tab.onShift?.(); } else if (j.tabw && J.kickB === undefined) J.kickB = J.vals.b;   // Tab: a big move from the picture or the headband picks now
       if (j.live && (J.n = (J.n ?? -1) + 1) % 5 === 0) pushWindHistory(J.vals.b);
       // The live sky: its line moves on every 5 minutes; real events ring as they happen
       if (skyNow && Date.now() - (J.skyLineAt ?? 0) > 300000) { J.skyLineAt = Date.now(); buildSky(); }
@@ -10112,6 +10118,12 @@ Diatonic neighborhood: currentState.diatonicNeighborhood shows which standard di
                 title={v === "off" ? "No hits: the music only follows the picture" : v === "few" ? "Only big, sudden changes (at most one every 2.5 s)" : "Smaller changes too (at most one every 1.2 s)"} style={chip(tab.hits === v)}>{v}</button>)}
               <button onClick={() => { tab.invert = !tab.invert; saveTabPrefs(); setTabTick(t => t + 1); }}
                 title="Normally a bright, busy picture plays bright music. Inverted, it plays dark." style={{ ...chip(tab.invert), marginLeft: 8 }}>{tab.invert ? "inverted: bright = dark" : "bright = bright"}</button>
+            </div>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center", marginTop: 10 }}>
+              <span style={{ color: K.t2, fontSize: 11 }} title="With a headband (a Muse through BERM Bridge), how much your brain steers the music against the picture">steered by:</span>
+              {[[0, "the picture"], [0.3, "mostly the picture"], [0.5, "half and half"], [0.7, "mostly you"], [1, "you (headband)"]].map(([v, l]) => <button key={l} onClick={() => { tab.mix = v; saveTabPrefs(); setTabTick(t => t + 1); }}
+                title={v === 0 ? "Only the picture steers; the headband doesn't" : v === 1 ? "Only your brain steers (the picture still gives hits)" : `Your brain steers ${Math.round(v * 100)}%, the picture ${Math.round((1 - v) * 100)}%`} style={chip(tab.mix === v)}>{l}</button>)}
+              <span style={{ color: K.t2, fontSize: 11 }}>{eegData?.connected ? "· headband on" : tab.mix > 0 ? "· no headband: the picture alone" : ""}</span>
             </div>
             <div style={{ color: K.t2, fontSize: 10, marginTop: 8, lineHeight: 1.5 }}>{tab.source === "camera" ? "Your browser asks to use the camera; its light shows while Chloe watches. She reads a tiny 64 × 36 copy four times a second, only light and movement, nothing about faces; nothing is saved and nothing leaves your computer." : "Your browser asks which tab to share. Chloe reads a tiny 64 × 36 copy of it four times a second; nothing leaves your computer. Chrome and Edge can share one tab; Firefox shares a window or the screen. A page that flashes a lot will hit often: set hits to few or off."}</div>
           </div>
